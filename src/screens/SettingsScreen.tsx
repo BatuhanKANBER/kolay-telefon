@@ -1,0 +1,511 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import { AppState, Modal, PermissionsAndroid, Pressable, ScrollView, StyleSheet, ToastAndroid, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import KolaySystem, { type Report, type Status } from '../../modules/kolay-system';
+import { AppIcon } from '../components/AppIcon';
+import { AppPicker } from '../components/AppPicker';
+import { ContactEntryDialog, SetPinDialog, showAlert } from '../components/Dialogs';
+import { Txt } from '../components/Txt';
+import {
+  Button,
+  Chips,
+  Divider,
+  Hint,
+  Icon,
+  Initial,
+  PercentStepper,
+  Section,
+  SubTitle,
+  ToggleRow,
+  Wrap,
+  type IconName,
+} from '../components/ui';
+import { FONT_SCALES, HOME_TILES, TIMEOUTS, percent, type Profile, type QuickContact } from '../profile';
+import { activate, deactivate, refresh, updateProfile, useKolay } from '../store';
+import { colors } from '../theme';
+import { HomeScreen } from './HomeScreen';
+
+type Update = (fn: (p: Profile) => Profile) => void;
+
+/** Bakım verenin (yakının) kullandığı ayarlar ekranı. */
+export function SettingsScreen() {
+  const { profile, status } = useKolay();
+  const insets = useSafeAreaInsets();
+  const [preview, setPreview] = useState(false);
+
+  // İzin ekranlarından dönünce durumu yenile.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refresh();
+    });
+    return () => sub.remove();
+  }, []);
+
+  const handle = (report: Report, failureTitle: string) => {
+    if (report.failures.length > 0) {
+      showAlert(failureTitle, report.failures.map((f) => `• ${f}`).join('\n'));
+    }
+    if (report.homeEnabled && !KolaySystem.getStatus().isDefaultHome) {
+      KolaySystem.requestDefaultHome();
+    }
+    if (report.restoredHome) checkPreviousHomeIsBack(report.restoredHome);
+  };
+
+  const update: Update = (fn) => handle(updateProfile(fn), 'Ayar uygulanamadı');
+
+  const onActivate = () => {
+    const st = KolaySystem.getStatus();
+    if (st.needsWriteSettings && !st.writeSettings) {
+      showAlert(
+        'İzin gerekli',
+        'Yazı boyutu, parlaklık gibi ayarları değiştirebilmek için "Sistem ayarlarını değiştirme" iznini ' +
+          'açmanız gerekiyor.\n\nAçılan ekranda Kolay Telefon için izni açın, sonra geri dönüp tekrar ' +
+          "AKTİFLEŞTİR'e basın.",
+        [
+          { text: 'Vazgeç', cancel: true },
+          { text: 'İzin ekranını aç', onPress: () => KolaySystem.openWriteSettings() },
+        ],
+      );
+      return;
+    }
+    handle(activate(), 'Bazı ayarlar uygulanamadı');
+  };
+
+  const onDeactivate = () =>
+    showAlert('Kolay mod kapatılsın mı?', 'Telefon, Kolay mod açılmadan önceki ayarlarına geri dönecek.', [
+      { text: 'Vazgeç', cancel: true },
+      { text: 'Evet, kapat', onPress: () => handle(deactivate(), 'Bazı ayarlar eski haline döndürülemedi') },
+    ]);
+
+  return (
+    // Üst boşluk kaydırılmayan kapta: içerik kaydırılınca durum çubuğunun altına girmez.
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: 8, paddingBottom: insets.bottom + 32 }]}>
+        <Txt style={styles.appTitle}>Kolay Telefon</Txt>
+
+        <ActivationCard active={status.active} onActivate={onActivate} onDeactivate={onDeactivate} />
+
+        {!status.active && status.pendingRestore.length > 0 ? (
+          <View style={[styles.notice, { backgroundColor: colors.redContainer }]}>
+            <Txt style={styles.noticeTitle}>Bazı ayarlar henüz eski haline dönmedi</Txt>
+            <Txt style={styles.body}>{status.pendingRestore.join(', ')}</Txt>
+            <Hint>Gerekli izni verip tekrar deneyin.</Hint>
+            <Button kind="tonal" title="Tekrar dene" onPress={() => handle(deactivate(), 'Bazı ayarlar eski haline döndürülemedi')} />
+          </View>
+        ) : null}
+
+        {status.active && profile.simpleHomeOn && !status.isDefaultHome ? (
+          <View style={[styles.notice, { backgroundColor: colors.primaryContainer }]}>
+            <Txt style={styles.noticeTitle}>Basit ana ekran henüz varsayılan değil</Txt>
+            <Txt style={styles.body}>Ana ekran tuşuna basınca Kolay Telefon açılsın diye onu varsayılan ana ekran yapın.</Txt>
+            <Wrap>
+              <Button title="Varsayılan yap" onPress={() => KolaySystem.requestDefaultHome()} />
+              <Button kind="text" title="Ayarlardan seç" onPress={() => KolaySystem.openHomeSettings()} />
+            </Wrap>
+          </View>
+        ) : null}
+
+        <PermissionsSection status={status} simpleHomeOn={profile.simpleHomeOn} />
+        <DisplaySection p={profile} update={update} />
+        <SoundSection p={profile} update={update} />
+        <HomeSection p={profile} update={update} onPreview={() => setPreview(true)} />
+
+        <View style={[styles.notice, { backgroundColor: colors.card, flexDirection: 'row', gap: 12 }]}>
+          <Icon name="info" />
+          <Txt style={[styles.body, { flex: 1 }]}>
+            {'Kolay mod açılırken telefonun o anki ayarları kaydedilir. KAPAT\'a basınca hepsi eski haline döner.\n\n' +
+              'Önemli: Uygulamayı silmeden önce Kolay modu kapatın; aksi halde değiştirilen ayarlar telefonda öyle kalır.'}
+          </Txt>
+        </View>
+      </ScrollView>
+
+      <Modal
+        visible={preview}
+        animationType="slide"
+        statusBarTranslucent
+        navigationBarTranslucent
+        onRequestClose={() => setPreview(false)}
+      >
+        <HomeScreen preview onExitPreview={() => setPreview(false)} />
+      </Modal>
+    </View>
+  );
+}
+
+/**
+ * Basit ana ekran kapatılınca sistem genelde önceki ana ekrana kendiliğinden döner. Dönmediyse
+ * (ör. önceden üçüncü parti bir ana ekran kullanılıyordu) kullanıcıya yol gösterir. Normal bir
+ * uygulama varsayılan ana ekranı kendisi seçemez.
+ */
+function checkPreviousHomeIsBack(previous: string) {
+  setTimeout(() => {
+    refresh();
+    const label = KolaySystem.getAppLabel(previous);
+    if (!label) return; // uygulama kaldırılmış
+    if (KolaySystem.getStatus().defaultHomePackage === previous) return;
+    showAlert(
+      'Eski ana ekranı seçin',
+      `Telefon önceden "${label}" ana ekranını kullanıyordu. Açılacak ekrandan onu tekrar varsayılan ana ekran yapabilirsiniz.`,
+      [
+        { text: 'Daha sonra', cancel: true },
+        { text: 'Ana ekran ayarlarını aç', onPress: () => KolaySystem.openHomeSettings() },
+      ],
+    );
+  }, 700);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Üst kartlar
+// ---------------------------------------------------------------------------------------------
+
+function ActivationCard(props: { active: boolean; onActivate: () => void; onDeactivate: () => void }) {
+  const { active } = props;
+  return (
+    <View style={[styles.activation, { backgroundColor: active ? colors.greenContainer : colors.card }]}>
+      <View style={styles.activationHeader}>
+        <Icon name={active ? 'check-circle' : 'power-settings-new'} size={44} color={active ? colors.green : colors.textMuted} />
+        <View style={{ flex: 1 }}>
+          <Txt style={styles.activationTitle}>{active ? 'Kolay mod AÇIK' : 'Kolay mod KAPALI'}</Txt>
+          <Txt style={styles.body}>
+            {active
+              ? 'Seçtiğiniz ayarlar telefona uygulandı. Aşağıda yaptığınız değişiklikler anında uygulanır.'
+              : 'Telefon şu an kendi ayarlarıyla çalışıyor. Aşağıdan ayarları seçip aktifleştirin.'}
+          </Txt>
+        </View>
+      </View>
+      {active ? (
+        <Button large kind="outline" title="KAPAT – Eski ayarlara dön" onPress={props.onDeactivate} />
+      ) : (
+        <>
+          <Button large kind="green" title="AKTİFLEŞTİR" onPress={props.onActivate} />
+          <Hint>Aktifleştirdiğinizde telefonun mevcut ayarları kaydedilir; kapattığınızda aynen geri yüklenir.</Hint>
+        </>
+      )}
+    </View>
+  );
+}
+
+function PermissionsSection({ status, simpleHomeOn }: { status: Status; simpleHomeOn: boolean }) {
+  const requestCall = async () => {
+    await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CALL_PHONE);
+    refresh();
+  };
+  return (
+    <Section title="İzinler">
+      {status.needsWriteSettings ? (
+        <PermissionRow
+          icon="settings"
+          title="Sistem ayarlarını değiştirme"
+          subtitle="Yazı boyutu, parlaklık, ekran süresi ve döndürme için gerekli."
+          granted={status.writeSettings}
+          onGrant={() => KolaySystem.openWriteSettings()}
+        />
+      ) : null}
+      {simpleHomeOn ? (
+        <PermissionRow
+          icon="call"
+          title="Doğrudan arama"
+          subtitle="Ana ekrandaki kişilere tek dokunuşla arama için. Verilmezse numara tuşlanmış olarak açılır."
+          granted={status.callPhone}
+          onGrant={requestCall}
+        />
+      ) : null}
+      <PermissionRow
+        icon="do-not-disturb-on"
+        title="Rahatsız Etmeyin erişimi (isteğe bağlı)"
+        subtitle="Telefon sessizdeyken de zil sesini açıp geri alabilmek için."
+        granted={status.dndAccess}
+        onGrant={() => KolaySystem.openDndSettings()}
+      />
+    </Section>
+  );
+}
+
+function PermissionRow(props: { icon: IconName; title: string; subtitle: string; granted: boolean; onGrant: () => void }) {
+  return (
+    <View style={styles.permission}>
+      <Icon name={props.icon} size={28} />
+      <View style={{ flex: 1 }}>
+        <Txt style={styles.rowTitle}>{props.title}</Txt>
+        <Hint>{props.subtitle}</Hint>
+      </View>
+      {props.granted ? (
+        <Icon name="check-circle" size={32} color={colors.green} />
+      ) : (
+        <Button kind="tonal" title="İzin ver" onPress={props.onGrant} />
+      )}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ekran ve ses
+// ---------------------------------------------------------------------------------------------
+
+function DisplaySection({ p, update }: { p: Profile; update: Update }) {
+  const nearestScale = FONT_SCALES.reduce((a, b) => (Math.abs(b.value - p.fontScale) < Math.abs(a.value - p.fontScale) ? b : a));
+  return (
+    <Section title="Ekran">
+      <ToggleRow
+        icon="text-fields"
+        title="Yazı boyutu"
+        subtitle="Tüm uygulamalarda yazıları büyütür."
+        value={p.fontScaleOn}
+        onChange={(on) => update((x) => ({ ...x, fontScaleOn: on }))}
+      >
+        <Chips
+          options={FONT_SCALES.map((s) => ({ value: s.value, label: `${s.label} ${percent(s.value * 100)}` }))}
+          selected={(v) => v === nearestScale.value}
+          onSelect={(v) => update((x) => ({ ...x, fontScale: v }))}
+        />
+        {/* Önizleme: uygulamanın kendi yazı sınırından bağımsız, gerçek boyutta. */}
+        <Txt allowFontScaling={false} style={{ fontSize: 16 * p.fontScale, color: colors.text }}>
+          Örnek yazı: Merhaba!
+        </Txt>
+      </ToggleRow>
+      <Divider />
+      <ToggleRow
+        icon="brightness-6"
+        title="Ekran parlaklığı"
+        subtitle="Ekranı sabit bir parlaklıkta tutar (otomatik parlaklık kapanır)."
+        value={p.brightnessOn}
+        onChange={(on) => update((x) => ({ ...x, brightnessOn: on }))}
+      >
+        <PercentStepper value={p.brightnessPercent} onChange={(v) => update((x) => ({ ...x, brightnessPercent: v }))} />
+      </ToggleRow>
+      <Divider />
+      <ToggleRow
+        icon="timer"
+        title="Ekran kapanma süresi"
+        subtitle="Ekran okurken hemen kararmasın."
+        value={p.screenTimeoutOn}
+        onChange={(on) => update((x) => ({ ...x, screenTimeoutOn: on }))}
+      >
+        <Chips options={TIMEOUTS} selected={(v) => v === p.screenTimeoutMs} onSelect={(v) => update((x) => ({ ...x, screenTimeoutMs: v }))} />
+      </ToggleRow>
+      <Divider />
+      <ToggleRow
+        icon="screen-lock-portrait"
+        title="Ekranı dik tut"
+        subtitle="Telefon yan çevrildiğinde ekran dönmez."
+        value={p.portraitLockOn}
+        onChange={(on) => update((x) => ({ ...x, portraitLockOn: on }))}
+      />
+      <Divider />
+      <ToggleRow
+        icon="vibration"
+        title="Dokunuşta titreşim"
+        subtitle="Bir şeye dokunulduğunu hissettirir."
+        value={p.hapticOn}
+        onChange={(on) => update((x) => ({ ...x, hapticOn: on }))}
+      />
+    </Section>
+  );
+}
+
+function SoundSection({ p, update }: { p: Profile; update: Update }) {
+  return (
+    <Section title="Ses">
+      <ToggleRow
+        icon="ring-volume"
+        title="Zil sesi"
+        subtitle="Gelen aramalar duyulsun. Sessiz / titreşim modu kapanır."
+        value={p.ringVolumeOn}
+        onChange={(on) => update((x) => ({ ...x, ringVolumeOn: on }))}
+      >
+        <PercentStepper value={p.ringVolumePercent} onChange={(v) => update((x) => ({ ...x, ringVolumePercent: v }))} />
+      </ToggleRow>
+      <Divider />
+      <ToggleRow
+        icon="phone-in-talk"
+        title="Görüşme sesi"
+        subtitle="Konuşurken karşı taraf daha yüksek duyulur."
+        value={p.callVolumeOn}
+        onChange={(on) => update((x) => ({ ...x, callVolumeOn: on }))}
+      >
+        <PercentStepper value={p.callVolumePercent} onChange={(v) => update((x) => ({ ...x, callVolumePercent: v }))} />
+      </ToggleRow>
+      <Divider />
+      <ToggleRow
+        icon="music-note"
+        title="Medya sesi"
+        subtitle="Video, müzik ve sesli mesajlar."
+        value={p.mediaVolumeOn}
+        onChange={(on) => update((x) => ({ ...x, mediaVolumeOn: on }))}
+      >
+        <PercentStepper value={p.mediaVolumePercent} onChange={(v) => update((x) => ({ ...x, mediaVolumePercent: v }))} />
+      </ToggleRow>
+    </Section>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Basit ana ekran
+// ---------------------------------------------------------------------------------------------
+
+type ContactTarget = 'quick' | 'emergency';
+
+function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onPreview: () => void }) {
+  const [appPicker, setAppPicker] = useState(false);
+  const [manual, setManual] = useState<ContactTarget | null>(null);
+  const [pinDialog, setPinDialog] = useState(false);
+
+  const save = (target: ContactTarget, c: QuickContact) =>
+    update((x) => (target === 'quick' ? { ...x, contacts: [...x.contacts, c] } : { ...x, emergencyContact: c }));
+
+  const pick = async (target: ContactTarget) => {
+    try {
+      const c = await KolaySystem.pickContact();
+      if (c) save(target, c);
+    } catch {
+      ToastAndroid.show('Rehber uygulaması bulunamadı, kişiyi elle ekleyin.', ToastAndroid.LONG);
+    }
+  };
+
+  return (
+    <Section title="Basit ana ekran">
+      <ToggleRow
+        icon="home"
+        title="Basit ana ekranı kullan"
+        subtitle="Büyük düğmeli, sade bir ana ekran. Kapatınca telefonun eski ana ekranı geri gelir."
+        value={p.simpleHomeOn}
+        onChange={(on) => update((x) => ({ ...x, simpleHomeOn: on }))}
+      >
+        <Button kind="outline" icon="visibility" title="Ana ekranı önizle" onPress={onPreview} />
+
+        <SubTitle>Düğmeler</SubTitle>
+        <Chips
+          options={HOME_TILES.map((t) => ({ value: t.key, label: t.label }))}
+          selected={(k) => p.homeTiles.includes(k)}
+          onSelect={(k) =>
+            update((x) => ({
+              ...x,
+              homeTiles: x.homeTiles.includes(k) ? x.homeTiles.filter((t) => t !== k) : [...x.homeTiles, k],
+            }))
+          }
+        />
+
+        <SubTitle>Uygulamalar</SubTitle>
+        {p.apps.length === 0 ? <Hint>Henüz uygulama eklenmedi (ör. WhatsApp).</Hint> : null}
+        {p.apps.map((pkg) => {
+          const label = KolaySystem.getAppLabel(pkg);
+          return (
+            <ItemRow
+              key={pkg}
+              leading={<AppIcon pkg={pkg} size={36} />}
+              title={label ?? pkg}
+              subtitle={label ? undefined : 'Yüklü değil'}
+              onRemove={() => update((x) => ({ ...x, apps: x.apps.filter((a) => a !== pkg) }))}
+            />
+          );
+        })}
+        <Button kind="outline" icon="apps" title="Uygulama ekle / çıkar" onPress={() => setAppPicker(true)} />
+
+        <SubTitle>Hızlı arama kişileri</SubTitle>
+        {p.contacts.length === 0 ? <Hint>Ana ekranda büyük düğme olarak görünür; tek dokunuşla arar.</Hint> : null}
+        {p.contacts.map((c, i) => (
+          <ItemRow
+            key={`${c.number}-${i}`}
+            leading={<Initial name={c.name} />}
+            title={c.name}
+            subtitle={c.number}
+            onRemove={() => update((x) => ({ ...x, contacts: x.contacts.filter((_, j) => j !== i) }))}
+          />
+        ))}
+        <Wrap>
+          <Button kind="outline" icon="contacts" title="Rehberden seç" onPress={() => pick('quick')} />
+          <Button kind="outline" icon="add" title="Elle ekle" onPress={() => setManual('quick')} />
+        </Wrap>
+
+        <SubTitle>Acil durum kişisi</SubTitle>
+        {p.emergencyContact ? (
+          <ItemRow
+            leading={<Initial name={p.emergencyContact.name} color={colors.red} />}
+            title={p.emergencyContact.name}
+            subtitle={p.emergencyContact.number}
+            onRemove={() => update((x) => ({ ...x, emergencyContact: null }))}
+          />
+        ) : (
+          <Hint>Seçilmedi: ACİL YARDIM düğmesi 112'yi arar.</Hint>
+        )}
+        <Wrap>
+          <Button kind="outline" icon="contacts" title="Rehberden seç" onPress={() => pick('emergency')} />
+          <Button kind="outline" icon="edit" title="Elle gir" onPress={() => setManual('emergency')} />
+        </Wrap>
+
+        <SubTitle>Ayarlar şifresi</SubTitle>
+        <Hint>
+          {p.settingsPin
+            ? 'Şifre belirlendi. Ana ekrandan ayarlara girerken sorulur.'
+            : 'Şifre yok: ana ekrandaki "Ayarlar" yazısına basılı tutan herkes bu ekranı açabilir.'}
+        </Hint>
+        <Wrap>
+          <Button kind="outline" icon="lock" title={p.settingsPin ? 'Şifreyi değiştir' : 'Şifre belirle'} onPress={() => setPinDialog(true)} />
+          {p.settingsPin ? <Button kind="text" title="Şifreyi kaldır" onPress={() => update((x) => ({ ...x, settingsPin: '' }))} /> : null}
+        </Wrap>
+      </ToggleRow>
+
+      {appPicker ? (
+        <AppPicker
+          selected={p.apps}
+          onToggle={(pkg) =>
+            update((x) => ({ ...x, apps: x.apps.includes(pkg) ? x.apps.filter((a) => a !== pkg) : [...x.apps, pkg] }))
+          }
+          onDismiss={() => setAppPicker(false)}
+        />
+      ) : null}
+      {manual ? (
+        <ContactEntryDialog
+          title={manual === 'quick' ? 'Kişi ekle' : 'Acil durum kişisi'}
+          onDismiss={() => setManual(null)}
+          onSave={(c) => {
+            save(manual, c);
+            setManual(null);
+          }}
+        />
+      ) : null}
+      {pinDialog ? (
+        <SetPinDialog
+          onDismiss={() => setPinDialog(false)}
+          onSave={(pin) => {
+            setPinDialog(false);
+            update((x) => ({ ...x, settingsPin: pin }));
+          }}
+        />
+      ) : null}
+    </Section>
+  );
+}
+
+function ItemRow(props: { leading: ReactNode; title: string; subtitle?: string; onRemove: () => void }) {
+  return (
+    <View style={styles.item}>
+      {props.leading}
+      <View style={{ flex: 1 }}>
+        <Txt style={styles.itemTitle}>{props.title}</Txt>
+        {props.subtitle ? <Hint>{props.subtitle}</Hint> : null}
+      </View>
+      <Pressable onPress={props.onRemove} style={styles.remove} accessibilityRole="button" accessibilityLabel={`${props.title} kaldır`}>
+        <Icon name="delete" color={colors.textMuted} />
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { paddingHorizontal: 16, gap: 16 },
+  appTitle: { fontSize: 26, fontWeight: 'bold', color: colors.text, marginVertical: 8 },
+  activation: { borderRadius: 16, padding: 20, gap: 16 },
+  activationHeader: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  activationTitle: { fontSize: 24, fontWeight: 'bold', color: colors.text },
+  notice: { borderRadius: 16, padding: 16, gap: 8 },
+  noticeTitle: { fontSize: 17, fontWeight: '600', color: colors.text },
+  body: { fontSize: 15, color: colors.text, lineHeight: 21 },
+  permission: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 10 },
+  rowTitle: { fontSize: 17, color: colors.text, fontWeight: '500' },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  itemTitle: { fontSize: 16, color: colors.text },
+  remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+});

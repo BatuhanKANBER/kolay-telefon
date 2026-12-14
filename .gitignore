@@ -1,13 +1,42 @@
-*.iml
-.gradle/
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native — android/ ve ios/ "npx expo prebuild" ile üretilir (Continuous Native Generation)
+/android
+/ios
 .kotlin/
-/local.properties
-/.idea/
-.DS_Store
-/build/
-/app/build/
-/captures/
-.externalNativeBuild/
-.cxx/
+.gradle/
+build/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
 *.apk
 *.aab
+
+# Metro
+.metro-health-check*
+
+# debug
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env*.local
+local.properties
+
+# typescript
+*.tsbuildinfo

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Kaydedilen "eski ayarlar" yalnızca bu telefona aittir. Yedekten ya da telefon değiştirirken başka
+  bir cihaza taşınırsa, KAPAT o cihaza bu telefonun değerlerini yazar. Bu yüzden hiçbiri taşınmaz.
+  (Android 12+ cihazdan cihaza aktarım, allowBackup="false" olsa bile bu kuralla kapatılır.)
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>

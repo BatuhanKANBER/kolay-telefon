@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.kolaytelefon.system'
+version = '0.2.0'
+
+android {
+  namespace "com.kolaytelefon.system"
+  defaultConfig {
+    versionCode 1
+    versionName "0.2.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // Basit ana ekran bir ReactActivity'dir (AppCompat teması ister).
+  implementation "com.facebook.react:react-android"
+  implementation "androidx.appcompat:appcompat:1.7.0"
+}

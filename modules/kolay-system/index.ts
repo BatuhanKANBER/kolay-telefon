@@ -1,0 +1,54 @@
+import { requireNativeModule } from 'expo';
+
+/** Bir uygulama / geri yükleme işleminin sonucu. */
+export type Report = {
+  /** "Ayar adı: neden" biçiminde, başarısız olan işlemler. */
+  failures: string[];
+  /** Basit ana ekran az önce etkinleştirildi; varsayılan yapılması istenmeli. */
+  homeEnabled: boolean;
+  /** Basit ana ekran kapatıldı; önceki ana ekranın paket adı (boş olabilir). */
+  restoredHome: string | null;
+};
+
+export type Status = {
+  active: boolean;
+  /** Seçili ayarlardan biri "Sistem ayarlarını değiştirme" izni istiyor mu? */
+  needsWriteSettings: boolean;
+  /** Henüz eski haline döndürülemeyen ayarların adları. */
+  pendingRestore: string[];
+  writeSettings: boolean;
+  callPhone: boolean;
+  dndAccess: boolean;
+  isDefaultHome: boolean;
+  defaultHomePackage: string | null;
+};
+
+export type PickedContact = { name: string; number: string };
+export type AppEntry = { pkg: string; label: string };
+export type Battery = { percent: number; charging: boolean };
+
+type KolaySystemModule = {
+  getProfile(): string;
+  updateProfile(json: string): Report;
+  activate(): Report;
+  deactivate(): Report;
+  getStatus(): Status;
+
+  openWriteSettings(): void;
+  openDndSettings(): void;
+  openHomeSettings(): void;
+  requestDefaultHome(): void;
+  openSettings(): void;
+
+  call(number: string): void;
+  openTile(tile: string): void;
+  openApp(pkg: string): void;
+  getBattery(): Battery | null;
+
+  getAppLabel(pkg: string): string | null;
+  listApps(): Promise<AppEntry[]>;
+  getAppIcon(pkg: string, sizePx: number): Promise<string | null>;
+  pickContact(): Promise<PickedContact | null>;
+};
+
+export default requireNativeModule<KolaySystemModule>('KolaySystem');
