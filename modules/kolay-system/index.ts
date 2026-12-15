@@ -27,6 +27,8 @@ export type Status = {
   fullScreenAlarms: boolean;
   /** Android 12+: alarmlar tam zamanında çalabilir mi? */
   exactAlarms: boolean;
+  /** "Üst menüyü kilitle" için erişilebilirlik hizmeti açıldı mı? */
+  statusBarLock: boolean;
 };
 
 export type PickedContact = { name: string; number: string; photo: string | null };
@@ -48,6 +50,10 @@ type KolaySystemModule = {
   openNotificationSettings(): void;
   openFullScreenAlarmSettings(): void;
   openExactAlarmSettings(): void;
+  /** Erişilebilirlik ayarları (üst menü kilidi hizmeti). */
+  openStatusBarLockSettings(): void;
+  /** Uygulama bilgisi sayfası (Android 13+: "Kısıtlanmış ayarlara izin ver"). */
+  openAppInfo(): void;
   /** Hatırlatıcıyı hemen çaldırır ("Dene"). */
   testReminder(label: string): void;
 

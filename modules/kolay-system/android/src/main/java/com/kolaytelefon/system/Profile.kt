@@ -8,11 +8,18 @@ import org.json.JSONObject
  * Ana ekranda tek dokunuşla aranacak kişi.
  *
  * [photo]: uygulamanın kendi klasörüne kopyalanmış fotoğrafın "file://" adresi ([ContactPhotos]).
+ * [display]: bu kişi için ayrı seçilmiş görünüm; null ise [Profile.contactDisplay] geçerlidir.
  */
-data class QuickContact(val name: String, val number: String, val photo: String? = null) {
+data class QuickContact(
+    val name: String,
+    val number: String,
+    val photo: String? = null,
+    val display: ContactDisplay? = null,
+) {
 
     fun toJson(): JSONObject = JSONObject().put("name", name).put("number", number).apply {
         if (photo != null) put("photo", photo)
+        if (display != null) put("display", display.name)
     }
 
     fun toMap(): Map<String, String?> = mapOf("name" to name, "number" to number, "photo" to photo)
@@ -24,7 +31,8 @@ data class QuickContact(val name: String, val number: String, val photo: String?
             if (number.isBlank()) return null
             // optString, JSON null için "null" yazısını döndürür.
             val photo = if (o.isNull("photo")) null else o.optString("photo").takeIf { it.startsWith("file://") }
-            return QuickContact(o.optString("name").ifBlank { number }, number, photo)
+            val display = ContactDisplay.entries.firstOrNull { it.name == o.optString("display") }
+            return QuickContact(o.optString("name").ifBlank { number }, number, photo, display)
         }
     }
 }
@@ -71,6 +79,9 @@ data class Reminder(
 /** Hızlı arama kişilerinin ana ekrandaki görünümü. İsimler JS tarafıyla aynı olmalı. */
 enum class ContactLayout { LIST, GRID2, GRID3, GRID4 }
 
+/** Kişi düğmesinde ne görünsün: ad ve fotoğraf, yalnızca ad, yalnızca fotoğraf. İsimler JS ile aynı. */
+enum class ContactDisplay { BOTH, NAME, PHOTO }
+
 /** Basit ana ekranda gösterilebilecek hazır düğmeler. İsimler JS tarafıyla aynı olmalı. */
 enum class HomeTile { PHONE, MESSAGES, CAMERA, GALLERY, CONTACTS }
 
@@ -90,6 +101,8 @@ data class Profile(
     val screenTimeoutMs: Int = 5 * 60_000,
     val portraitLockOn: Boolean = true,
     val hapticOn: Boolean = true,
+    /** Kolay mod açıkken bildirim / hızlı ayarlar menüsü açılmasın ([StatusBarLockService]). */
+    val statusBarLockOn: Boolean = false,
     // Ses
     val ringVolumeOn: Boolean = true,
     val ringVolumePercent: Int = 100,
@@ -105,6 +118,8 @@ data class Profile(
     val apps: List<String> = emptyList(),
     val contacts: List<QuickContact> = emptyList(),
     val contactLayout: ContactLayout = ContactLayout.LIST,
+    /** Tüm kişiler için görünüm (kişide ayrıca seçilmediyse). */
+    val contactDisplay: ContactDisplay = ContactDisplay.BOTH,
     val emergencyContact: QuickContact? = null,
     val settingsPin: String = "",
     // Hatırlatıcılar
@@ -120,6 +135,7 @@ data class Profile(
         put("screenTimeoutMs", screenTimeoutMs)
         put("portraitLockOn", portraitLockOn)
         put("hapticOn", hapticOn)
+        put("statusBarLockOn", statusBarLockOn)
         put("ringVolumeOn", ringVolumeOn)
         put("ringVolumePercent", ringVolumePercent)
         put("callVolumeOn", callVolumeOn)
@@ -133,6 +149,7 @@ data class Profile(
         put("apps", JSONArray(apps))
         put("contacts", JSONArray(contacts.map { it.toJson() }))
         put("contactLayout", contactLayout.name)
+        put("contactDisplay", contactDisplay.name)
         put("emergencyContact", emergencyContact?.toJson() ?: JSONObject.NULL)
         put("settingsPin", settingsPin)
         put("reminders", JSONArray(reminders.map { it.toJson() }))
@@ -147,6 +164,7 @@ data class Profile(
             val d = Profile()
             if (json.isNullOrBlank()) return d
             val o = runCatching { JSONObject(json) }.getOrNull() ?: return d
+            val layout = ContactLayout.entries.firstOrNull { it.name == o.optString("contactLayout") } ?: d.contactLayout
             return Profile(
                 fontScaleOn = o.optBoolean("fontScaleOn", d.fontScaleOn),
                 fontScale = o.optDouble("fontScale", d.fontScale.toDouble()).toFloat().coerceIn(0.85f, 2.0f),
@@ -156,6 +174,7 @@ data class Profile(
                 screenTimeoutMs = o.optInt("screenTimeoutMs", d.screenTimeoutMs).coerceIn(15_000, 30 * 60_000),
                 portraitLockOn = o.optBoolean("portraitLockOn", d.portraitLockOn),
                 hapticOn = o.optBoolean("hapticOn", d.hapticOn),
+                statusBarLockOn = o.optBoolean("statusBarLockOn", d.statusBarLockOn),
                 ringVolumeOn = o.optBoolean("ringVolumeOn", d.ringVolumeOn),
                 ringVolumePercent = o.optInt("ringVolumePercent", d.ringVolumePercent).coerceIn(10, 100),
                 callVolumeOn = o.optBoolean("callVolumeOn", d.callVolumeOn),
@@ -172,8 +191,10 @@ data class Profile(
                 contacts = o.optJSONArray("contacts")?.let { arr ->
                     (0 until arr.length()).mapNotNull { QuickContact.fromJson(arr.optJSONObject(it)) }
                 } ?: d.contacts,
-                contactLayout = ContactLayout.entries.firstOrNull { it.name == o.optString("contactLayout") }
-                    ?: d.contactLayout,
+                contactLayout = layout,
+                // Eski profillerde alan yok: önceki görünüm korunsun (liste = ad ve fotoğraf, ızgara = fotoğraf).
+                contactDisplay = ContactDisplay.entries.firstOrNull { it.name == o.optString("contactDisplay") }
+                    ?: if (layout == ContactLayout.LIST) ContactDisplay.BOTH else ContactDisplay.PHOTO,
                 emergencyContact = QuickContact.fromJson(o.optJSONObject("emergencyContact")),
                 settingsPin = o.optString("settingsPin", d.settingsPin),
                 reminders = o.optJSONArray("reminders")?.let { arr ->

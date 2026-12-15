@@ -1,7 +1,11 @@
 /** Kolay mod ayarları. Alan adları Kotlin tarafındaki Profile ile birebir aynı olmalı. */
 
 /** photo: uygulamanın klasörüne kopyalanmış fotoğrafın "file://" adresi. */
-export type QuickContact = { name: string; number: string; photo?: string | null };
+/** Kişi düğmesinde ne görünsün. */
+export type ContactDisplay = 'BOTH' | 'NAME' | 'PHOTO';
+
+/** display: bu kişi için ayrı seçilmiş görünüm; yoksa Profile.contactDisplay geçerlidir. */
+export type QuickContact = { name: string; number: string; photo?: string | null; display?: ContactDisplay | null };
 
 /**
  * Alarm çalan hatırlatıcı (ör. ilaç saati).
@@ -24,6 +28,8 @@ export type Profile = {
   screenTimeoutMs: number;
   portraitLockOn: boolean;
   hapticOn: boolean;
+  /** Kolay mod açıkken bildirim / hızlı ayarlar menüsü açılmasın (erişilebilirlik izni gerekir). */
+  statusBarLockOn: boolean;
   // Ses
   ringVolumeOn: boolean;
   ringVolumePercent: number;
@@ -40,6 +46,8 @@ export type Profile = {
   apps: string[];
   contacts: QuickContact[];
   contactLayout: ContactLayout;
+  /** Tüm kişiler için görünüm (kişide ayrıca seçilmediyse). */
+  contactDisplay: ContactDisplay;
   emergencyContact: QuickContact | null;
   settingsPin: string;
   // Hatırlatıcılar
@@ -60,6 +68,17 @@ export const CONTACT_LAYOUTS: { value: ContactLayout; label: string; columns: nu
   { value: 'GRID3', label: "Izgara 3'lü", columns: 3 },
   { value: 'GRID4', label: "Izgara 4'lü", columns: 4 },
 ];
+
+export const CONTACT_DISPLAYS: { value: ContactDisplay; label: string }[] = [
+  { value: 'BOTH', label: 'İsim ve fotoğraf' },
+  { value: 'NAME', label: 'Yalnızca isim' },
+  { value: 'PHOTO', label: 'Yalnızca fotoğraf' },
+];
+
+/** Kişinin ana ekranda nasıl görüneceği: kendi seçimi, yoksa tüm kişiler için olan. */
+export const displayOf = (c: QuickContact, p: Pick<Profile, 'contactDisplay'>): ContactDisplay => c.display ?? p.contactDisplay;
+
+export const displayLabel = (d: ContactDisplay) => CONTACT_DISPLAYS.find((x) => x.value === d)?.label ?? '';
 
 /**
  * Ana ekran için zemin renkleri. Ara tonlar bilerek yok: her renk ya çok açık (üstünde koyu

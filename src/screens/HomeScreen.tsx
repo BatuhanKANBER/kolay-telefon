@@ -7,7 +7,7 @@ import { AppIcon } from '../components/AppIcon';
 import { Dialog, DialogButton, PinEntryDialog } from '../components/Dialogs';
 import { MaxFontScale, Txt } from '../components/Txt';
 import { Icon, initialOf, type IconName } from '../components/ui';
-import { CONTACT_LAYOUTS, HOME_TILES, isDarkColor, type HomeTile, type QuickContact } from '../profile';
+import { CONTACT_LAYOUTS, HOME_TILES, displayOf, isDarkColor, type ContactDisplay, type HomeTile, type QuickContact } from '../profile';
 import { useKolay } from '../store';
 import { home } from '../theme';
 
@@ -98,14 +98,20 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
 
           {columns === 1
             ? profile.contacts.map((c, i) => (
-                <ContactButton key={`${c.number}-${i}`} contact={c} onPress={() => KolaySystem.call(c.number)} />
+                <ContactButton
+                  key={`${c.number}-${i}`}
+                  contact={c}
+                  display={displayOf(c, profile)}
+                  onPress={() => KolaySystem.call(c.number)}
+                />
               ))
             : chunk(profile.contacts, columns).map((row, r) => (
                 <View key={r} style={[styles.tileRow, { gap: GRID_GAP[columns] }]}>
                   {row.map((c, i) => (
-                    <ContactPhoto
+                    <ContactTile
                       key={`${c.number}-${i}`}
                       contact={c}
+                      display={displayOf(c, profile)}
                       columns={columns}
                       onPress={() => KolaySystem.call(c.number)}
                     />
@@ -270,27 +276,38 @@ function avatarColor(name: string) {
   return home.avatars[Math.abs(h) % home.avatars.length];
 }
 
-function ContactButton({ contact, onPress }: { contact: QuickContact; onPress: () => void }) {
+function Avatar({ contact, size, radius }: { contact: QuickContact; size: number; radius: number }) {
+  return contact.photo ? (
+    <Image source={{ uri: contact.photo }} style={{ width: size, height: size, borderRadius: radius }} />
+  ) : (
+    <View style={[styles.avatar, { width: size, height: size, borderRadius: radius, backgroundColor: avatarColor(contact.name) }]}>
+      <Txt style={[styles.avatarText, { fontSize: size * 0.47 }]}>{initialOf(contact.name)}</Txt>
+    </View>
+  );
+}
+
+/** Listedeki kişi: geniş düğme. Görünüme göre fotoğraf ve/veya isim. */
+function ContactButton(props: { contact: QuickContact; display: ContactDisplay; onPress: () => void }) {
+  const { contact, display } = props;
   return (
     <Pressable
-      style={({ pressed }) => [styles.contact, pressed && styles.pressed]}
-      onPress={onPress}
+      style={({ pressed }) => [styles.contact, display === 'PHOTO' && styles.contactPhotoOnly, pressed && styles.pressed]}
+      onPress={props.onPress}
       accessibilityRole="button"
       accessibilityLabel={`${contact.name} ara`}
     >
-      {contact.photo ? (
-        <Image source={{ uri: contact.photo }} style={styles.avatar} />
+      {display === 'PHOTO' ? <Avatar contact={contact} size={112} radius={24} /> : null}
+      {display === 'BOTH' ? <Avatar contact={contact} size={64} radius={32} /> : null}
+      {display === 'PHOTO' ? (
+        <View style={{ flex: 1 }} />
       ) : (
-        <View style={[styles.avatar, { backgroundColor: avatarColor(contact.name) }]}>
-          <Txt style={styles.avatarText}>{initialOf(contact.name)}</Txt>
+        <View style={{ flex: 1 }}>
+          <Txt style={[styles.contactName, display === 'NAME' && styles.contactNameOnly]} numberOfLines={2}>
+            {contact.name}
+          </Txt>
+          <Txt style={styles.contactHint}>Aramak için dokunun</Txt>
         </View>
       )}
-      <View style={{ flex: 1 }}>
-        <Txt style={styles.contactName} numberOfLines={2}>
-          {contact.name}
-        </Txt>
-        <Txt style={styles.contactHint}>Aramak için dokunun</Txt>
-      </View>
       <View style={styles.callCircle}>
         <Icon name="call" size={36} color="#fff" />
       </View>
@@ -298,13 +315,21 @@ function ContactButton({ contact, onPress }: { contact: QuickContact; onPress: (
   );
 }
 
-/** Izgara aralığı, köşe yuvarlaklığı ve (fotoğraf yoksa) baş harf boyutu; sütun sayısına göre. */
+/** Izgara aralığı, köşe yuvarlaklığı ve yazı boyutları; sütun sayısına göre. */
 const GRID_GAP: Record<number, number> = { 2: 14, 3: 12, 4: 10 };
 const GRID_RADIUS: Record<number, number> = { 2: 24, 3: 20, 4: 16 };
 const GRID_INITIAL: Record<number, number> = { 2: 80, 3: 56, 4: 40 };
+const GRID_NAME: Record<number, number> = { 2: 28, 3: 21, 4: 16 };
+const GRID_LABEL: Record<number, number> = { 2: 22, 3: 17, 4: 14 };
 
-/** Izgaradaki kişi: yalnızca fotoğraf. Fotoğrafı yoksa renkli zemin üzerinde baş harf. */
-function ContactPhoto({ contact, columns, onPress }: { contact: QuickContact; columns: number; onPress: () => void }) {
+/**
+ * Izgaradaki kişi (kare):
+ * - Yalnızca fotoğraf: fotoğraf (yoksa renkli zemin üzerinde baş harf).
+ * - Yalnızca isim: renkli zemin üzerinde büyük isim.
+ * - İsim ve fotoğraf: fotoğraf, altında koyu şerit üzerinde isim.
+ */
+function ContactTile(props: { contact: QuickContact; display: ContactDisplay; columns: number; onPress: () => void }) {
+  const { contact, display, columns } = props;
   return (
     <Pressable
       style={({ pressed }) => [
@@ -312,15 +337,39 @@ function ContactPhoto({ contact, columns, onPress }: { contact: QuickContact; co
         { borderRadius: GRID_RADIUS[columns], backgroundColor: avatarColor(contact.name) },
         pressed && styles.pressed,
       ]}
-      onPress={onPress}
+      onPress={props.onPress}
       accessibilityRole="button"
       accessibilityLabel={`${contact.name} ara`}
     >
-      {contact.photo ? (
+      {display === 'NAME' ? (
+        <Txt
+          style={[styles.tileName, { fontSize: GRID_NAME[columns], lineHeight: GRID_NAME[columns] * 1.15 }]}
+          numberOfLines={columns === 4 ? 4 : 3}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        >
+          {contact.name}
+        </Txt>
+      ) : contact.photo ? (
         <Image source={{ uri: contact.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" />
       ) : (
-        <Txt style={[styles.photoInitial, { fontSize: GRID_INITIAL[columns] }]}>{initialOf(contact.name)}</Txt>
+        <Txt
+          style={[
+            styles.photoInitial,
+            { fontSize: display === 'BOTH' ? GRID_INITIAL[columns] * 0.8 : GRID_INITIAL[columns] },
+            display === 'BOTH' && { marginBottom: GRID_LABEL[columns] * 2 },
+          ]}
+        >
+          {initialOf(contact.name)}
+        </Txt>
       )}
+      {display === 'BOTH' ? (
+        <View style={styles.tileLabel}>
+          <Txt style={[styles.tileLabelText, { fontSize: GRID_LABEL[columns], lineHeight: GRID_LABEL[columns] * 1.2 }]} numberOfLines={columns === 2 ? 2 : 1}>
+            {contact.name}
+          </Txt>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -382,14 +431,27 @@ const styles = StyleSheet.create({
     gap: 16,
     elevation: 1,
   },
-  avatar: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
+  contactPhotoOnly: { paddingVertical: 12 },
+  avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 30, fontWeight: 'bold', color: '#fff' },
   contactName: { fontSize: 28, lineHeight: 32, fontWeight: 'bold', color: home.text },
+  contactNameOnly: { fontSize: 32, lineHeight: 36 },
   contactHint: { fontSize: 18, color: home.subtle },
   callCircle: { width: 64, height: 64, borderRadius: 32, backgroundColor: home.green, alignItems: 'center', justifyContent: 'center' },
   tileRow: { flexDirection: 'row', gap: 14 },
   photoTile: { flex: 1, aspectRatio: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', elevation: 2 },
   photoInitial: { fontWeight: 'bold', color: '#fff' },
+  tileName: { fontWeight: 'bold', color: '#fff', textAlign: 'center', paddingHorizontal: 8 },
+  tileLabel: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  tileLabelText: { fontWeight: 'bold', color: '#fff', textAlign: 'center' },
   tile: { flex: 1, height: 150, borderRadius: 24, alignItems: 'center', justifyContent: 'center', padding: 10, gap: 8, elevation: 2 },
   appTile: { backgroundColor: home.card, borderWidth: 2, borderColor: home.border },
   tileText: { fontSize: 24, lineHeight: 27, fontWeight: 'bold', textAlign: 'center' },

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KolaySystem, { type Report, type Status } from '../../modules/kolay-system';
 import { AppIcon } from '../components/AppIcon';
 import { AppPicker } from '../components/AppPicker';
-import { ContactEntryDialog, SetPinDialog, showAlert } from '../components/Dialogs';
+import { ContactEntryDialog, Dialog, DialogButton, SetPinDialog, showAlert } from '../components/Dialogs';
 import { ReminderDialog } from '../components/ReminderDialog';
 import { Txt } from '../components/Txt';
 import {
@@ -25,6 +25,7 @@ import {
   type IconName,
 } from '../components/ui';
 import {
+  CONTACT_DISPLAYS,
   CONTACT_LAYOUTS,
   FONT_SCALES,
   HOME_BACKGROUNDS,
@@ -36,6 +37,8 @@ import {
   reminderDays,
   reminderTime,
   type Profile,
+  displayLabel,
+  type ContactDisplay,
   type QuickContact,
   type Reminder,
 } from '../profile';
@@ -123,8 +126,8 @@ export function SettingsScreen() {
           </View>
         ) : null}
 
-        <PermissionsSection status={status} simpleHomeOn={profile.simpleHomeOn} />
-        <DisplaySection p={profile} update={update} />
+        <PermissionsSection status={status} simpleHomeOn={profile.simpleHomeOn} statusBarLockOn={profile.statusBarLockOn} />
+        <DisplaySection p={profile} status={status} update={update} />
         <SoundSection p={profile} update={update} />
         <RemindersSection p={profile} status={status} update={update} />
         <HomeSection p={profile} update={update} onPreview={() => setPreview(true)} />
@@ -205,7 +208,7 @@ function ActivationCard(props: { active: boolean; onActivate: () => void; onDeac
   );
 }
 
-function PermissionsSection({ status, simpleHomeOn }: { status: Status; simpleHomeOn: boolean }) {
+function PermissionsSection({ status, simpleHomeOn, statusBarLockOn }: { status: Status; simpleHomeOn: boolean; statusBarLockOn: boolean }) {
   const requestCall = async () => {
     await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CALL_PHONE);
     refresh();
@@ -228,6 +231,15 @@ function PermissionsSection({ status, simpleHomeOn }: { status: Status; simpleHo
           subtitle="Ana ekrandaki kişilere tek dokunuşla arama için. Verilmezse numara tuşlanmış olarak açılır."
           granted={status.callPhone}
           onGrant={requestCall}
+        />
+      ) : null}
+      {statusBarLockOn ? (
+        <PermissionRow
+          icon="lock"
+          title="Üst menü kilidi (erişilebilirlik)"
+          subtitle="Erişilebilirlik ayarlarında “Kolay Telefon – Üst menü kilidi”ni açın."
+          granted={status.statusBarLock}
+          onGrant={() => KolaySystem.openStatusBarLockSettings()}
         />
       ) : null}
       <PermissionRow
@@ -262,7 +274,7 @@ function PermissionRow(props: { icon: IconName; title: string; subtitle: string;
 // Ekran ve ses
 // ---------------------------------------------------------------------------------------------
 
-function DisplaySection({ p, update }: { p: Profile; update: Update }) {
+function DisplaySection({ p, status, update }: { p: Profile; status: Status; update: Update }) {
   const nearestScale = FONT_SCALES.reduce((a, b) => (Math.abs(b.value - p.fontScale) < Math.abs(a.value - p.fontScale) ? b : a));
   return (
     <Section title="Ekran">
@@ -319,7 +331,48 @@ function DisplaySection({ p, update }: { p: Profile; update: Update }) {
         value={p.hapticOn}
         onChange={(on) => update((x) => ({ ...x, hapticOn: on }))}
       />
+      <Divider />
+      <ToggleRow
+        icon="lock"
+        title="Üst menüyü kilitle"
+        subtitle="Ekranın üstünden aşağı çekilen bildirim ve hızlı ayarlar menüsü açılmaz. Wi-Fi, uçak modu gibi ayarlar yanlışlıkla değişmez."
+        value={p.statusBarLockOn}
+        onChange={(on) => update((x) => ({ ...x, statusBarLockOn: on }))}
+      >
+        {status.statusBarLock ? (
+          <Hint>
+            Hazır. Kolay mod açıkken menü açılmaz. Menüyü kullanmanız gerekirse bu anahtarı kapatın. Telefon kilitliyken (kilit
+            ekranında) kilit çalışmaz; böylece telefon her zaman açılabilir.
+          </Hint>
+        ) : (
+          <StatusBarLockSetup />
+        )}
+      </ToggleRow>
     </Section>
+  );
+}
+
+/** Erişilebilirlik hizmetini açma adımları. */
+function StatusBarLockSetup() {
+  const restricted = Platform.OS === 'android' && Number(Platform.Version) >= 33;
+  return (
+    <View style={[styles.notice, { backgroundColor: colors.redContainer }]}>
+      <Txt style={styles.body}>
+        Android bu menüyü yalnızca bir erişilebilirlik hizmetiyle kapattırır. Bir kez açmanız yeterli:{'\n'}
+        1. Aşağıdaki <Txt style={{ fontWeight: 'bold' }}>Erişilebilirlik</Txt> düğmesine dokunun.{'\n'}
+        2. “Kolay Telefon – Üst menü kilidi”ni bulup açın, onaylayın.
+      </Txt>
+      {restricted ? (
+        <Hint>
+          {'Anahtar gri ve “Kısıtlanmış ayar” yazıyorsa: “Uygulama bilgisi”ne dokunun, sağ üstteki ⋮ menüsünden ' +
+            '“Kısıtlanmış ayarlara izin ver”i seçin ve tekrar deneyin.'}
+        </Hint>
+      ) : null}
+      <Wrap>
+        <Button kind="tonal" icon="accessibility" title="Erişilebilirlik" onPress={() => KolaySystem.openStatusBarLockSettings()} />
+        {restricted ? <Button kind="outline" icon="info" title="Uygulama bilgisi" onPress={() => KolaySystem.openAppInfo()} /> : null}
+      </Wrap>
+    </View>
   );
 }
 
@@ -547,6 +600,7 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
           <ContactRow
             key={`${c.number}-${i}`}
             contact={c}
+            defaultDisplay={p.contactDisplay}
             onChange={(nc) => update((x) => ({ ...x, contacts: x.contacts.map((y, j) => (j === i ? nc : y)) }))}
             onRemove={() => update((x) => ({ ...x, contacts: x.contacts.filter((_, j) => j !== i) }))}
           />
@@ -556,16 +610,33 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
           <Button kind="outline" icon="add" title="Elle ekle" onPress={() => setManual('quick')} />
         </Wrap>
 
-        <SubTitle>Kişilerin görünümü</SubTitle>
+        <SubTitle>Kişilerin dizilişi</SubTitle>
         <Chips
           options={CONTACT_LAYOUTS}
           selected={(v) => v === p.contactLayout}
           onSelect={(v) => update((x) => ({ ...x, contactLayout: v }))}
         />
         <Hint>
-          {p.contactLayout === 'LIST'
-            ? 'Her kişi adıyla birlikte geniş bir düğme olarak görünür.'
-            : 'Izgarada yalnızca fotoğraflar görünür. Fotoğraf eklemek için kişinin yanındaki fotoğraf düğmesine dokunun; fotoğrafı olmayan kişinin baş harfi gösterilir.'}
+          {p.contactLayout === 'LIST' ? 'Kişiler alt alta, geniş düğmeler olarak görünür.' : 'Kişiler yan yana kareler olarak görünür.'}
+        </Hint>
+
+        <SubTitle>Kişi düğmesinde ne görünsün? (tüm kişiler)</SubTitle>
+        <Chips
+          options={CONTACT_DISPLAYS}
+          selected={(v) => v === p.contactDisplay}
+          onSelect={(v) =>
+            // "Tümüne uygula": kişilerin ayrı seçimleri de bu seçime döner.
+            update((x) => ({ ...x, contactDisplay: v, contacts: x.contacts.map((c) => ({ ...c, display: null })) }))
+          }
+        />
+        <Hint>
+          {[
+            countOverrides(p) > 0
+              ? `${countOverrides(p)} kişi için ayrı seçim var; buradan seçerseniz hepsine uygulanır.`
+              : 'Seçim bütün kişilere uygulanır.',
+            'Bir kişiyi ayrıca ayarlamak için yukarıdaki listede adına dokunun.',
+            'Fotoğrafı olmayan kişinin baş harfi görünür.',
+          ].join(' ')}
         </Hint>
 
         <ToggleRow
@@ -639,9 +710,23 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
   );
 }
 
-/** Hızlı arama kişisi: fotoğrafa (ya da fotoğraf düğmesine) dokununca galeriden fotoğraf seçilir. */
-function ContactRow(props: { contact: QuickContact; onChange: (c: QuickContact) => void; onRemove: () => void }) {
+/** Kendi görünümü seçilmiş (tüm kişilerden farklı) kişi sayısı. */
+const countOverrides = (p: Profile) => p.contacts.filter((c) => c.display != null && c.display !== p.contactDisplay).length;
+
+/**
+ * Hızlı arama kişisi: fotoğrafa (ya da fotoğraf düğmesine) dokununca galeriden fotoğraf seçilir;
+ * adına dokununca bu kişinin ana ekranda nasıl görüneceği seçilir.
+ */
+function ContactRow(props: {
+  contact: QuickContact;
+  /** Verilirse adına dokununca bu kişinin görünümü seçilebilir (yalnızca hızlı arama kişileri). */
+  defaultDisplay?: ContactDisplay;
+  onChange: (c: QuickContact) => void;
+  onRemove: () => void;
+}) {
   const c = props.contact;
+  const [choosing, setChoosing] = useState(false);
+  const own = c.display != null && props.defaultDisplay != null && c.display !== props.defaultDisplay ? c.display : null;
   const choosePhoto = async () => {
     try {
       const photo = await KolaySystem.pickPhoto();
@@ -658,7 +743,19 @@ function ContactRow(props: { contact: QuickContact; onChange: (c: QuickContact) 
         </Pressable>
       }
       title={c.name}
-      subtitle={c.number}
+      subtitle={own ? `${c.number} · ${displayLabel(own)}` : c.number}
+      onPressBody={props.defaultDisplay ? () => setChoosing(true) : undefined}
+      bodyLabel={`${c.name} görünümünü seç`}
+      extra={
+        choosing && props.defaultDisplay ? (
+          <ContactDisplayDialog
+            contact={c}
+            defaultDisplay={props.defaultDisplay}
+            onSelect={(display) => props.onChange({ ...c, display })}
+            onDismiss={() => setChoosing(false)}
+          />
+        ) : null
+      }
       action={
         c.photo ? (
           <IconButton icon="hide-image" label={`${c.name} fotoğrafını kaldır`} onPress={() => props.onChange({ ...c, photo: null })} />
@@ -671,6 +768,34 @@ function ContactRow(props: { contact: QuickContact; onChange: (c: QuickContact) 
   );
 }
 
+/** Tek kişinin görünümü: tüm kişilerle aynı ya da kendine özel. */
+function ContactDisplayDialog(props: {
+  contact: QuickContact;
+  defaultDisplay: ContactDisplay;
+  onSelect: (display: ContactDisplay | null) => void;
+  onDismiss: () => void;
+}) {
+  const current = props.contact.display ?? null;
+  const options: { value: ContactDisplay | 'ALL'; label: string }[] = [
+    { value: 'ALL', label: `Tüm kişilerle aynı (${displayLabel(props.defaultDisplay)})` },
+    ...CONTACT_DISPLAYS,
+  ];
+  return (
+    <Dialog
+      visible
+      title={`${props.contact.name} nasıl görünsün?`}
+      onDismiss={props.onDismiss}
+      actions={<DialogButton title="Tamam" onPress={props.onDismiss} />}
+    >
+      <Chips
+        options={options}
+        selected={(v) => (v === 'ALL' ? current == null : v === current)}
+        onSelect={(v) => props.onSelect(v === 'ALL' ? null : v)}
+      />
+    </Dialog>
+  );
+}
+
 function IconButton(props: { icon: IconName; label: string; onPress: () => void; color?: string }) {
   return (
     <Pressable onPress={props.onPress} style={styles.remove} accessibilityRole="button" accessibilityLabel={props.label}>
@@ -679,14 +804,32 @@ function IconButton(props: { icon: IconName; label: string; onPress: () => void;
   );
 }
 
-function ItemRow(props: { leading: ReactNode; title: string; subtitle?: string; action?: ReactNode; onRemove: () => void }) {
+function ItemRow(props: {
+  leading: ReactNode;
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+  /** Ad / alt yazı alanına dokununca (ör. kişinin görünümünü seçmek). */
+  onPressBody?: () => void;
+  bodyLabel?: string;
+  /** Satıra bağlı pencere vb. */
+  extra?: ReactNode;
+  onRemove: () => void;
+}) {
   return (
     <View style={styles.item}>
       {props.leading}
-      <View style={styles.itemBody}>
-        <Txt style={styles.itemTitle}>{props.title}</Txt>
+      <Pressable
+        style={styles.itemBody}
+        onPress={props.onPressBody}
+        disabled={!props.onPressBody}
+        accessibilityRole={props.onPressBody ? 'button' : undefined}
+        accessibilityLabel={props.onPressBody ? props.bodyLabel : undefined}
+      >
+        <Txt style={[styles.itemTitle, props.onPressBody && styles.itemTitleLink]}>{props.title}</Txt>
         {props.subtitle ? <Hint>{props.subtitle}</Hint> : null}
-      </View>
+      </Pressable>
+      {props.extra}
       <View style={styles.itemActions}>
         {props.action}
         <Pressable onPress={props.onRemove} style={styles.remove} accessibilityRole="button" accessibilityLabel={`${props.title} kaldır`}>
@@ -714,6 +857,7 @@ const styles = StyleSheet.create({
   itemBody: { flex: 1, minWidth: 96 },
   itemActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
   itemTitle: { fontSize: 16, color: colors.text },
+  itemTitleLink: { textDecorationLine: 'underline' },
   remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   reminderMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   reminderTime: { fontSize: 26, fontWeight: 'bold', color: colors.text, minWidth: 76 },

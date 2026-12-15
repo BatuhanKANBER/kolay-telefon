@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kolay_status_bar_lock_label">Kolay Telefon – Üst menü kilidi</string>
+    <string name="kolay_status_bar_lock_description">Kolay mod açıkken ve Kolay Telefon ayarlarında \"Üst menüyü kilitle\" seçiliyken, ekranın üstünden aşağı çekilen bildirim ve hızlı ayarlar menüsünü kapatır. Ekrandaki içeriği okumaz. Kolay mod kapalıyken hiçbir şey yapmaz.</string>
+</resources>
