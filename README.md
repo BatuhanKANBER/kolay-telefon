@@ -3,20 +3,20 @@
 **Android telefonu annenize, babanıza ya da büyükannenize göre tek düğmeyle sadeleştirin.
 Tek düğmeyle de eski haline döndürün.**
 
-Büyük yazılar, büyük düğmeler, tek dokunuşla arama ve kocaman bir **ACİL YARDIM** düğmesi.
-Telefonun kendi ayarları kaybolmaz: **KAPAT**'a bastığınızda telefon, Kolay Telefon'u
-açmadan önceki haline **aynen** döner.
+Büyük yazılar, büyük düğmeler, fotoğrafa dokunarak arama, isteğe bağlı kocaman bir **ACİL YARDIM**
+düğmesi ve alarm gibi çalan **ilaç hatırlatıcısı**. Telefonun kendi ayarları kaybolmaz: **KAPAT**'a
+bastığınızda telefon, Kolay Telefon'u açmadan önceki haline **aynen** döner.
 
 <table>
   <tr>
     <th>Siz ayarlarsınız…</th>
     <th>…onlar bunu görür</th>
-    <th>Acil durumda</th>
+    <th>İlaç saati gelince</th>
   </tr>
   <tr>
     <td><img src="docs/images/ayarlar-kapali.png" width="250" alt="Kolay Telefon ayarlar ekranı"></td>
-    <td><img src="docs/images/ana-ekran.png" width="250" alt="Sade ana ekran: büyük saat, pil, ACİL YARDIM, kişiler"></td>
-    <td><img src="docs/images/acil-yardim.png" width="250" alt="Acil yardım onay penceresi"></td>
+    <td><img src="docs/images/ana-ekran-izgara.png" width="250" alt="Sade ana ekran: büyük saat, pil, ACİL YARDIM, fotoğraflı kişiler"></td>
+    <td><img src="docs/images/hatirlatma.png" width="250" alt="Hatırlatma ekranı: saat, Tansiyon ilacı, TAMAM ve 10 DAKİKA SONRA düğmeleri"></td>
   </tr>
 </table>
 
@@ -34,17 +34,18 @@ açmadan önceki haline **aynen** döner.
       <b>1.</b> Kolay Telefon'u kuracağınız telefonun <b>kamerasını</b> açıp soldaki QR koda tutun.<br>
       <b>2.</b> Çıkan bağlantıya dokunun; uygulama dosyası (APK) iner.<br><br>
       QR okutamıyor musunuz? Bağlantıyı telefonda açın:<br>
-      👉 <a href="https://expo.dev/artifacts/eas/ES7Xppe_yNan4G40OFacrJO54cS9ob8n4orzTGJISAE.apk"><b>Kolay Telefon APK'sını indir</b></a> (sürüm 0.2.0, ~65 MB)<br>
-      <sub>Derleme sayfası: <a href="https://expo.dev/accounts/batuhankanber/projects/kolay-telefon/builds/b95ab45e-699e-4327-ae84-13235e974c9b">expo.dev üzerinde</a></sub>
+      👉 <a href="https://expo.dev/artifacts/eas/SvAcVtnUgDxY3lwtKFy6nBSJMpmjsZWaUcwmbU8Pc80.apk"><b>Kolay Telefon APK'sını indir</b></a> (sürüm 0.3.0, ~65 MB)<br>
+      <sub>Derleme sayfası: <a href="https://expo.dev/accounts/batuhankanber/projects/kolay-telefon/builds/ca41d714-a6b3-49d0-9d47-c7adafb993dd">expo.dev üzerinde</a></sub>
     </td>
   </tr>
 </table>
 
 > [!NOTE]
 > - **Android 7.0 ve üzeri** telefonlarda çalışır.
-> - İndirme bağlantısı **28 Aralık 2026'ya kadar** geçerlidir. Sonrasında yeni bir derleme
+> - İndirme bağlantısı **29 Aralık 2026'ya kadar** geçerlidir. Sonrasında yeni bir derleme
 >   gerekir (sayfanın en altındaki **Geliştiriciler için** bölümüne bakın).
 > - Uygulama Play Store'da değildir, bu yüzden kurulumda telefon bir kez izin ister. Bu normaldir.
+> - **0.2.0'dan güncelliyorsanız** yeni APK'yı doğrudan kurun; ayarlarınız ve Kolay mod olduğu gibi kalır.
 
 ---
 
@@ -69,28 +70,38 @@ Uygulamayı açın. En üstteki **İzinler** kutusunda her satırın yanında **
 | **Sistem ayarlarını değiştirme** | Yazı boyutu, parlaklık, ekran süresi ve döndürme için. Açılan ekranda anahtarı açıp geri dönün. |
 | **Doğrudan arama** | Ana ekrandaki kişilere tek dokunuşla arama için. Verilmezse numara tuşlanmış olarak açılır, yeşil tuşa basmak gerekir. |
 | **Rahatsız Etmeyin erişimi** *(isteğe bağlı)* | Telefon sessizdeyken de zil sesini açabilmek ve sonra geri alabilmek için. |
+| **Bildirimler** *(hatırlatıcı kullanacaksanız)* | Hatırlatıcının sesli çalabilmesi için. İlk hatırlatıcıyı kaydedince telefon kendisi sorar; **İzin ver**'e dokunun. |
 
 ### 3. Ayarları seçin
 
-Aşağı kaydırdıkça **Ekran**, **Ses** ve **Basit ana ekran** bölümlerini göreceksiniz.
+Aşağı kaydırdıkça **Ekran**, **Ses**, **Hatırlatıcılar** ve **Basit ana ekran** bölümlerini göreceksiniz.
 Her ayarın yanındaki anahtarla o ayarı açıp kapatabilirsiniz.
 
 <table>
   <tr>
-    <td><img src="docs/images/ayarlar-ekran.png" width="260" alt="Ekran ayarları: yazı boyutu, parlaklık, ekran kapanma süresi"></td>
-    <td><img src="docs/images/ayarlar-ana-ekran.png" width="260" alt="Basit ana ekran ayarları: düğmeler, uygulamalar, hızlı arama kişileri"></td>
+    <td><img src="docs/images/ayarlar-ekran.png" width="250" alt="Ekran ayarları: yazı boyutu, parlaklık, ekran kapanma süresi"></td>
+    <td><img src="docs/images/ayarlar-renk.png" width="250" alt="Basit ana ekran ayarları: 17 arka plan rengi, düğmeler"></td>
+    <td><img src="docs/images/ayarlar-kisiler.png" width="250" alt="Hızlı arama kişileri fotoğraflarıyla, kişilerin görünümü ve ACİL YARDIM düğmesi"></td>
   </tr>
   <tr>
     <td align="center"><sub>Yazı boyutu, parlaklık, ekranın ne zaman kararacağı…</sub></td>
-    <td align="center"><sub>Ana ekrandaki düğmeler, uygulamalar ve kişiler</sub></td>
+    <td align="center"><sub>Ana ekranın rengi ve düğmeleri</sub></td>
+    <td align="center"><sub>Kişiler, fotoğrafları ve görünümleri</sub></td>
   </tr>
 </table>
 
 **Basit ana ekran** bölümünde şunları seçersiniz:
 
+- **Arka plan rengi:** 17 renk: krem, beyaz, gri, bej, sarı, şeftali, pembe, lila, mavi, turkuaz,
+  yeşil ve koyu renkler (lacivert, koyu yeşil, bordo, mor, antrasit, siyah). Koyu renk seçilince
+  saat ve yazılar kendiliğinden beyaza döner; her renkte yazılar yüksek kontrastla okunur.
 - **Düğmeler:** Telefon, Mesajlar, Kamera, Fotoğraflar, Rehber.
 - **Uygulamalar:** WhatsApp, YouTube gibi sık kullanılanlar (**Uygulama ekle / çıkar**).
-- **Hızlı arama kişileri:** **Rehberden seç** ya da **Elle ekle**.
+- **Hızlı arama kişileri:** **Rehberden seç** ya da **Elle ekle**. Kişinin yuvarlak resmine ya da
+  yanındaki 📷 düğmesine dokunup galeriden **fotoğraf** ekleyebilirsiniz.
+- **Kişilerin görünümü:** **Liste** (adıyla geniş düğmeler) ya da **Izgara 2'li / 3'lü / 4'lü**
+  (yalnızca fotoğraflar; okuma güçlüğü çekenler için). Fotoğrafı olmayan kişinin baş harfi görünür.
+- **ACİL YARDIM düğmesi** *(isteğe bağlı)*: Açıksa ana ekranın üstünde büyük kırmızı düğme çıkar.
 - **Acil durum kişisi:** ACİL YARDIM düğmesinin arayacağı kişi. Seçilmezse **112** aranır.
 - **Ayarlar şifresi** *(önerilir)*: Ayarlar ekranına sizden başkası girmesin diye.
 
@@ -113,6 +124,48 @@ Her ayarın yanındaki anahtarla o ayarı açıp kapatabilirsiniz.
 
 ---
 
+## 💊 İlaç hatırlatıcısı
+
+<table>
+  <tr>
+    <td><img src="docs/images/ayarlar-hatirlaticilar.png" width="250" alt="Hatırlatıcılar listesi: 08:00 Şeker ölçümü, 09:00 Tansiyon ilacı, 10:40 İlaç zamanı"></td>
+    <td><img src="docs/images/hatirlatici-duzenle.png" width="250" alt="Hatırlatıcı düzenleme: öneriler, saat ve günler"></td>
+    <td><img src="docs/images/hatirlatma.png" width="250" alt="Çalan hatırlatma ekranı"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Ayarlar → Hatırlatıcılar</sub></td>
+    <td align="center"><sub>Ne, saat kaçta, hangi günler</sub></td>
+    <td align="center"><sub>Zamanı gelince</sub></td>
+  </tr>
+</table>
+
+1. Ayarlarda **Hatırlatıcılar** bölümünde **Hatırlatıcı ekle**'ye dokunun.
+2. **Ne hatırlatılsın?** Kendiniz yazın ya da önerilerden seçin (*İlaç zamanı, Tansiyon ilacı,
+   Şeker ilacı, Şeker ölçümü, Su için*).
+3. **Saati** büyük oklarla ayarlayın. **Günleri** seçin: *Her gün* ya da yalnızca istediğiniz günler
+   (ör. Pzt, Çar).
+4. **Dene**'ye basarak nasıl çalacağını hemen görün, sonra **Kaydet**.
+
+Zamanı gelince:
+
+- **Alarm sesi** çalar ve telefon titrer. Telefon kilitli ve ekranı kapalı olsa bile **ekran yanar**,
+  büyük yazıyla saat ve ne hatırlatıldığı görünür.
+- **TAMAM** alarmı susturur. **10 DAKİKA SONRA** 10 dakika sonra yeniden çaldırır.
+- Kimse dokunmazsa alarm 10 dakika boyunca çalar.
+- Alarm, telefonun **alarm ses seviyesini** kullanır. Telefon sessizde ya da titreşimde olsa da çalar.
+
+Her hatırlatıcının yanındaki anahtarla geçici olarak kapatabilir, 🗑 ile silebilirsiniz. Telefon
+yeniden başlasa da hatırlatıcılar kendiliğinden yeniden kurulur.
+
+> [!NOTE]
+> Hatırlatıcılar yalnızca **Kolay mod açıkken** çalar. **KAPAT**'a basınca hepsi durur ve telefon yine
+> tamamen eski haline döner. Hatırlatıcılarınız silinmez; Kolay modu yeniden açınca kaldığı yerden devam eder.
+>
+> Bir izin eksikse (bildirimler, kilit ekranında tam ekran alarm, tam zamanında çalma) bölümde
+> **İzin ver** düğmeli bir uyarı çıkar.
+
+---
+
 ## 👵 Telefonu kullanan kişi ne görür?
 
 <table>
@@ -121,13 +174,21 @@ Her ayarın yanındaki anahtarla o ayarı açıp kapatabilirsiniz.
     <td><img src="docs/images/ana-ekran-alt.png" width="250" alt="Ana ekranın altı"></td>
     <td><img src="docs/images/acil-yardim.png" width="250" alt="ACİL YARDIM onayı"></td>
   </tr>
+  <tr>
+    <td><img src="docs/images/ana-ekran-izgara.png" width="250" alt="Mavi zeminde fotoğraflı 2'li ızgara"></td>
+    <td><img src="docs/images/ana-ekran-lacivert.png" width="250" alt="Lacivert zeminde kişi listesi"></td>
+    <td><img src="docs/images/hatirlatma.png" width="250" alt="Hatırlatma ekranı"></td>
+  </tr>
 </table>
 
 - **Kocaman saat ve tarih:** Günü ve saati gözlük takmadan görür.
 - **Pil durumu:** Telefonun şarja ihtiyacı olup olmadığını gösterir.
 - **ACİL YARDIM:** Yanlışlıkla basılmasın diye önce *"Acil yardım aransın mı?"* diye sorar.
   **EVET, ARA** derse acil durum kişisini arar.
-- **Kişi kartları:** Ayşe'ye, Mehmet'e tek dokunuşla arama yapar.
+- **Kişi kartları ya da fotoğraflar:** Ayşe'ye, Mehmet'e tek dokunuşla arama yapar. Izgara
+  görünümünde yalnızca kişinin fotoğrafına dokunmak yeter.
+- **Sevdiği renk:** Ana ekranın zemini 17 renkten biri olabilir.
+- **İlaç saati:** Hatırlatıcı çalınca ekranda büyük yazıyla görünür; **TAMAM**'a basmak yeter.
 - **Büyük renkli düğmeler:** Telefon, Mesajlar, Kamera, Fotoğraflar ve seçtiğiniz uygulamalar.
 - **Kaybolmaz:** Geri tuşu ana ekranı kapatmaz. Yanlışlıkla bir yere basmak telefonu karıştırmaz.
 
@@ -184,7 +245,11 @@ Her ayarın yanındaki anahtarla o ayarı açıp kapatabilirsiniz.
 | **Zil sesi** | %10 – %100 | Gelen aramalar duyulsun (sessiz / titreşim modu kapanır) |
 | **Görüşme sesi** | %10 – %100 | Konuşurken karşı taraf daha yüksek duyulur |
 | **Medya sesi** | %10 – %100 | Video, müzik ve sesli mesajlar |
+| **Hatırlatıcılar** | Ne hatırlatılacağı, saat, günler; aç / kapat | İlaç saati gibi zamanlarda alarm çalar, ekranda büyük yazıyla gösterir |
 | **Basit ana ekran** | Düğmeler, uygulamalar, kişiler, acil durum kişisi, şifre | Telefonun ana ekranını sade, büyük düğmeli ekranla değiştirir |
+| **Arka plan rengi** | 11 açık, 6 koyu renk | Ana ekranın zemini; koyu renkte yazılar beyaza döner |
+| **Kişilerin görünümü** | Liste · Izgara 2'li · 3'lü · 4'lü | Adıyla geniş düğmeler ya da yalnızca fotoğraflar |
+| **ACİL YARDIM düğmesi** | Açık / kapalı | Ana ekranın üstündeki büyük kırmızı düğme (önce onay sorar) |
 
 ---
 
@@ -203,6 +268,17 @@ iki kez basılsa bile ilk (gerçek) değer korunur.
 Telefonunuzda önceden başka bir ana ekran uygulaması (launcher) kullanılıyorsa Android bunu
 kendiliğinden geri getirmeyebilir. Uygulama sizi ana ekran ayarlarına götürür; oradan eski ana
 ekranınızı seçin. Android, normal uygulamaların varsayılan ana ekranı kendi başına seçmesine izin vermez.
+</details>
+
+<details>
+<summary><b>Hatırlatıcı çalmadı.</b></summary>
+
+- Kolay mod açık mı? Hatırlatıcılar yalnızca Kolay mod açıkken çalar.
+- Hatırlatıcının yanındaki anahtar açık mı, günleri doğru mu?
+- Ayarlardaki **Hatırlatıcılar** bölümünde **İzin ver** uyarısı var mı? Varsa dokunup izni verin.
+- Telefonun **alarm ses seviyesi** kısık olmasın.
+- Bazı telefonlarda (Xiaomi, Huawei, Oppo vb.) "pil tasarrufu" uygulamaları arka planda durdurabilir.
+  Telefonun ayarlarından Kolay Telefon için pil kısıtlamasını kaldırın.
 </details>
 
 <details>
@@ -258,7 +334,13 @@ modules/kolay-system/     Yerel Expo modülü (Kotlin): JS'in yapamadığı her 
     ├── Features.kt            Her sistem ayarı: capture / apply / restore
     ├── ActivationManager.kt   Aç/kapat + "anlık görüntü" (snapshot)
     ├── SimpleHomeActivity.kt  HOME aktivitesi (arayüzü RN'deki "KolayHome")
+    ├── Reminders.kt           Hatırlatıcı alarmları (AlarmManager), bildirim ve ses
+    ├── ReminderActivity.kt    Çalan hatırlatmanın büyük penceresi (kilit ekranında da açılır)
+    ├── ReminderReceiver.kt    Alarm / TAMAM / erteleme; açılışta alarmları yeniden kurma
+    ├── ContactPhotos.kt       Kişi fotoğraflarını kırpıp uygulama içine kaydetme
     ├── HomeHelper.kt, Actions.kt, Profile.kt
+plugins/
+└── withKolayConfigChanges.js  MainActivity yazı boyutu değişince yeniden oluşturulmasın (beyaz ekran olmasın)
 docs/images/              README ekran görüntüleri ve indirme QR kodu
 ```
 
@@ -283,7 +365,10 @@ girdileri (izinler, HOME aktivitesi) `modules/kolay-system/android` içindedir.
 5. Basit ana ekran, manifestte **kapalı** duran bir HOME aktivitesidir. Kolay mod açılınca
    etkinleştirilir; kapanınca devre dışı bırakılır. Sistem önceki ana ekrana dönmezse uygulama
    kullanıcıyı ana ekran ayarlarına yönlendirir.
-6. Anlık görüntüler bulut yedeğine ve telefon değiştirirken yapılan aktarıma dahil edilmez
+6. Hatırlatıcılar `AlarmManager.setAlarmClock` ile yalnızca Kolay mod açıkken kurulur; KAPAT
+   hepsini iptal eder. Telefon yeniden başlayınca, uygulama güncellenince ya da saat dilimi
+   değişince `ReminderBootReceiver` alarmları yeniden kurar.
+7. Anlık görüntüler bulut yedeğine ve telefon değiştirirken yapılan aktarıma dahil edilmez
    (`allowBackup: false` + `kolay_data_extraction_rules.xml`). Aksi halde yeni telefonda KAPAT,
    eski telefonun değerlerini yazardı.
 </details>
