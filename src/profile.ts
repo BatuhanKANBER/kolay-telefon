@@ -1,6 +1,9 @@
 /** Kolay mod ayarları. Alan adları Kotlin tarafındaki Profile ile birebir aynı olmalı. */
 
 /** photo: uygulamanın klasörüne kopyalanmış fotoğrafın "file://" adresi. */
+/** Hava durumu için seçilen yer. detail: aynı adlı yerleri ayırmak için ilçe / il. */
+export type WeatherPlace = { name: string; detail: string; lat: number; lon: number };
+
 /** Kişi düğmesinde ne görünsün. */
 export type ContactDisplay = 'BOTH' | 'NAME' | 'PHOTO';
 
@@ -42,6 +45,11 @@ export type Profile = {
   /** Basit ana ekranın zemin rengi (#RRGGBB). */
   homeBackground: string;
   sosButtonOn: boolean;
+  /** Ana ekranın en üstünde hava durumu (yer seçildiyse). */
+  weatherOn: boolean;
+  weatherPlace: WeatherPlace | null;
+  /** Arka plan hava durumuna göre değişsin. */
+  weatherBackgroundOn: boolean;
   homeTiles: HomeTile[];
   apps: string[];
   contacts: QuickContact[];

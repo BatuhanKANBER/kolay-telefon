@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
 import { AppState, Image, Pressable, ScrollView, StyleSheet, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,9 +8,19 @@ import { AppIcon } from '../components/AppIcon';
 import { Dialog, DialogButton, PinEntryDialog } from '../components/Dialogs';
 import { MaxFontScale, Txt } from '../components/Txt';
 import { Icon, initialOf, type IconName } from '../components/ui';
-import { CONTACT_LAYOUTS, HOME_TILES, displayOf, isDarkColor, type ContactDisplay, type HomeTile, type QuickContact } from '../profile';
+import {
+  CONTACT_LAYOUTS,
+  HOME_TILES,
+  displayOf,
+  isDarkColor,
+  type ContactDisplay,
+  type HomeTile,
+  type QuickContact,
+  type WeatherPlace,
+} from '../profile';
 import { useKolay } from '../store';
 import { home } from '../theme';
+import { degrees, describe, skyFor, useWeather, type WeatherState } from '../weather';
 
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -35,7 +46,7 @@ function chunk<T>(items: T[], n: number): T[][] {
 }
 
 /**
- * Yaşlı kullanıcının gördüğü ana ekran: büyük saat, (isteğe bağlı) ACİL düğmesi, hızlı arama
+ * Yaşlı kullanıcının gördüğü ana ekran: (isteğe bağlı) hava durumu, büyük saat, (isteğe bağlı) ACİL düğmesi, hızlı arama
  * kişileri (liste ya da fotoğraf ızgarası) ve büyük uygulama düğmeleri.
  */
 export function HomeScreen({ preview = false, onExitPreview }: { preview?: boolean; onExitPreview?: () => void }) {
@@ -67,12 +78,30 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
   };
 
   const rows = chunk(tiles, 2);
-  const ink = inkOn(profile.homeBackground);
+  const weatherState = useWeather(profile.weatherOn ? profile.weatherPlace : null);
+  // Hava durumuna göre zemin (isteğe bağlı); bilgi yoksa seçilen renk.
+  const sky = profile.weatherOn && profile.weatherBackgroundOn && weatherState.weather ? skyFor(weatherState.weather) : null;
+  const background = sky?.base ?? profile.homeBackground;
+  const dark = isDarkColor(background);
+  const ink = inkOn(background);
+
+  // Gerçek ana ekranda durum çubuğu simgeleri ve pencere zemini de zemine uysun (önizlemede değil:
+  // önizleme ayarlar ekranının içinde açılır).
+  useEffect(() => {
+    if (!preview) KolaySystem.setHomeBackground(sky?.base ?? null);
+  }, [preview, sky?.base]);
   const columns = CONTACT_LAYOUTS.find((l) => l.value === profile.contactLayout)?.columns ?? 1;
 
   return (
     <MaxFontScale.Provider value={1.15}>
-      <View style={[styles.screen, { paddingTop: insets.top, backgroundColor: profile.homeBackground }]}>
+      {preview ? <StatusBar style={dark ? 'light' : 'dark'} /> : null}
+      <View
+        style={[
+          styles.screen,
+          { paddingTop: insets.top, backgroundColor: background },
+          sky ? { experimental_backgroundImage: sky.gradient } : null,
+        ]}
+      >
         <ScrollView contentContainerStyle={[styles.content, { paddingTop: 12, paddingBottom: insets.bottom + 12 }]}>
           {preview ? (
             <View style={styles.preview}>
@@ -81,6 +110,10 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
                 <Txt style={styles.previewButtonText}>Kapat</Txt>
               </Pressable>
             </View>
+          ) : null}
+
+          {profile.weatherOn && profile.weatherPlace ? (
+            <WeatherCard place={profile.weatherPlace} state={weatherState} ink={ink} dark={dark} />
           ) : null}
 
           <Clock ink={ink} />
@@ -267,6 +300,67 @@ function Clock({ ink }: { ink: Ink }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Hava durumu
+// ---------------------------------------------------------------------------------------------
+
+const hhmm = (ms: number) => {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+/** Seçilen yerin şu anki hava durumu, bugünün en yüksek / en düşük sıcaklığı, yağış uyarısı. */
+function WeatherCard({ place, state, ink, dark }: { place: WeatherPlace; state: WeatherState; ink: Ink; dark: boolean }) {
+  const { weather, failed } = state;
+  const cardStyle = [
+    styles.weather,
+    dark ? { backgroundColor: 'rgba(255,255,255,0.10)', borderColor: 'rgba(255,255,255,0.25)' } : null,
+  ];
+
+  if (!weather) {
+    return (
+      <View style={cardStyle}>
+        <Icon name="cloud" size={36} color={ink.subtle} />
+        <Txt style={[styles.weatherSub, { color: ink.subtle, flex: 1 }]}>
+          {failed ? `${place.name}: hava durumu şu an alınamıyor (internet yok).` : `${place.name}: hava durumu yükleniyor…`}
+        </Txt>
+      </View>
+    );
+  }
+
+  const look = describe(weather.code, weather.isDay);
+  const rainy = weather.rain != null && weather.rain >= 50;
+  const old = Date.now() - weather.at > 60 * 60_000;
+  const label =
+    `Hava durumu, ${place.name}: ${degrees(weather.temp)} ${look.text}. ` +
+    `Bugün en yüksek ${degrees(weather.max)}, en düşük ${degrees(weather.min)}.` +
+    (rainy ? ` Yağış bekleniyor, yüzde ${weather.rain}.` : '');
+
+  return (
+    <View style={cardStyle} accessible accessibilityLabel={label}>
+      <View style={styles.weatherMain}>
+        <Icon name={look.icon} size={60} color={look.color} />
+        <Txt style={[styles.weatherTemp, { color: ink.text }]}>{degrees(weather.temp)}</Txt>
+        <View style={styles.weatherBody}>
+          <Txt style={[styles.weatherText, { color: ink.text }]} numberOfLines={2}>
+            {look.text}
+          </Txt>
+          <Txt style={[styles.weatherSub, { color: ink.subtle }]} numberOfLines={2}>
+            {`${place.name} · bugün ${degrees(weather.min)} ile ${degrees(weather.max)} arası`}
+          </Txt>
+        </View>
+      </View>
+      {rainy ? (
+        <View style={styles.weatherRain}>
+          <Icon name="umbrella" size={26} color={dark ? '#90CAF9' : '#1565C0'} />
+          <Txt style={[styles.weatherRainText, { color: ink.text }]}>{`Bugün yağış bekleniyor (%${weather.rain})`}</Txt>
+        </View>
+      ) : null}
+      {old ? <Txt style={[styles.weatherOld, { color: ink.subtle }]}>{`Son bilgi saat ${hhmm(weather.at)}`}</Txt> : null}
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Düğmeler
 // ---------------------------------------------------------------------------------------------
 
@@ -419,6 +513,26 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   sosText: { fontSize: 32, fontWeight: '900', color: '#fff' },
+  weather: {
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: home.border,
+    backgroundColor: home.card,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  weatherMain: { flexDirection: 'row', alignItems: 'center', gap: 10, flexGrow: 1, flexBasis: '100%' },
+  weatherTemp: { fontSize: 52, lineHeight: 58, fontWeight: 'bold' },
+  weatherBody: { flex: 1, minWidth: 110 },
+  weatherText: { fontSize: 24, lineHeight: 28, fontWeight: 'bold' },
+  weatherSub: { fontSize: 18, lineHeight: 23 },
+  weatherRain: { flexDirection: 'row', alignItems: 'center', gap: 8, flexBasis: '100%' },
+  weatherRainText: { fontSize: 20, fontWeight: 'bold', flex: 1 },
+  weatherOld: { fontSize: 15, flexBasis: '100%' },
   contact: {
     minHeight: 100,
     borderRadius: 24,

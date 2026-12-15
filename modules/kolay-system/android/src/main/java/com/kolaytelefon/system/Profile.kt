@@ -38,6 +38,27 @@ data class QuickContact(
 }
 
 /**
+ * Hava durumu için seçilen yer (Open-Meteo yer aramasından).
+ *
+ * [detail]: aynı adlı yerleri ayırmak için ilçe / il (ör. "İstanbul").
+ */
+data class WeatherPlace(val name: String, val detail: String, val lat: Double, val lon: Double) {
+
+    fun toJson(): JSONObject = JSONObject().put("name", name).put("detail", detail).put("lat", lat).put("lon", lon)
+
+    companion object {
+        fun fromJson(o: JSONObject?): WeatherPlace? {
+            if (o == null) return null
+            val lat = o.optDouble("lat", Double.NaN)
+            val lon = o.optDouble("lon", Double.NaN)
+            val name = o.optString("name")
+            if (name.isBlank() || lat.isNaN() || lon.isNaN() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+            return WeatherPlace(name, o.optString("detail"), lat, lon)
+        }
+    }
+}
+
+/**
  * Alarm çalan hatırlatıcı (ör. ilaç saati).
  *
  * [days]: ISO gün numaraları (1 = Pazartesi … 7 = Pazar); boşsa her gün çalar.
@@ -114,6 +135,11 @@ data class Profile(
     val simpleHomeOn: Boolean = true,
     val homeBackground: String = DEFAULT_HOME_BACKGROUND,
     val sosButtonOn: Boolean = true,
+    /** Ana ekranın en üstünde hava durumu ([weatherPlace] seçildiyse). */
+    val weatherOn: Boolean = true,
+    val weatherPlace: WeatherPlace? = null,
+    /** Arka plan hava durumuna göre değişsin (güneşli, yağmurlu, gece…). */
+    val weatherBackgroundOn: Boolean = false,
     val homeTiles: List<HomeTile> = listOf(HomeTile.PHONE, HomeTile.MESSAGES, HomeTile.CAMERA, HomeTile.GALLERY),
     val apps: List<String> = emptyList(),
     val contacts: List<QuickContact> = emptyList(),
@@ -145,6 +171,9 @@ data class Profile(
         put("simpleHomeOn", simpleHomeOn)
         put("homeBackground", homeBackground)
         put("sosButtonOn", sosButtonOn)
+        put("weatherOn", weatherOn)
+        put("weatherPlace", weatherPlace?.toJson() ?: JSONObject.NULL)
+        put("weatherBackgroundOn", weatherBackgroundOn)
         put("homeTiles", JSONArray(homeTiles.map { it.name }))
         put("apps", JSONArray(apps))
         put("contacts", JSONArray(contacts.map { it.toJson() }))
@@ -184,6 +213,9 @@ data class Profile(
                 simpleHomeOn = o.optBoolean("simpleHomeOn", d.simpleHomeOn),
                 homeBackground = o.optString("homeBackground").takeIf { HEX_COLOR.matches(it) } ?: d.homeBackground,
                 sosButtonOn = o.optBoolean("sosButtonOn", d.sosButtonOn),
+                weatherOn = o.optBoolean("weatherOn", d.weatherOn),
+                weatherPlace = WeatherPlace.fromJson(o.optJSONObject("weatherPlace")),
+                weatherBackgroundOn = o.optBoolean("weatherBackgroundOn", d.weatherBackgroundOn),
                 homeTiles = o.optJSONArray("homeTiles")?.strings()
                     ?.mapNotNull { name -> HomeTile.entries.firstOrNull { it.name == name } }
                     ?.distinct() ?: d.homeTiles,

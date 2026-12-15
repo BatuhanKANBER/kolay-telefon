@@ -62,6 +62,8 @@ export function Field(props: {
   secure?: boolean;
   autoFocus?: boolean;
   maxLength?: number;
+  /** Klavyedeki "ara / tamam" tuşu. */
+  onSubmit?: () => void;
 }) {
   return (
     <View style={{ gap: 4 }}>
@@ -73,6 +75,8 @@ export function Field(props: {
         keyboardType={props.keyboard ?? 'default'}
         secureTextEntry={props.secure}
         autoFocus={props.autoFocus}
+        onSubmitEditing={props.onSubmit}
+        returnKeyType={props.onSubmit ? 'search' : undefined}
         maxFontSizeMultiplier={1.2}
         accessibilityLabel={props.label}
         style={styles.input}

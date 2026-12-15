@@ -1,4 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, Modal, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Switch, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +7,7 @@ import { AppIcon } from '../components/AppIcon';
 import { AppPicker } from '../components/AppPicker';
 import { ContactEntryDialog, Dialog, DialogButton, SetPinDialog, showAlert } from '../components/Dialogs';
 import { ReminderDialog } from '../components/ReminderDialog';
+import { WeatherPlaceDialog } from '../components/WeatherPlaceDialog';
 import { Txt } from '../components/Txt';
 import {
   Button,
@@ -31,7 +31,6 @@ import {
   HOME_BACKGROUNDS,
   HOME_TILES,
   TIMEOUTS,
-  isDarkColor,
   newReminderId,
   percent,
   reminderDays,
@@ -148,7 +147,6 @@ export function SettingsScreen() {
         navigationBarTranslucent
         onRequestClose={() => setPreview(false)}
       >
-        {preview ? <StatusBar style={isDarkColor(profile.homeBackground) ? 'light' : 'dark'} /> : null}
         <HomeScreen preview onExitPreview={() => setPreview(false)} />
       </Modal>
     </View>
@@ -535,6 +533,7 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
   const [appPicker, setAppPicker] = useState(false);
   const [manual, setManual] = useState<ContactTarget | null>(null);
   const [pinDialog, setPinDialog] = useState(false);
+  const [placeDialog, setPlaceDialog] = useState(false);
 
   const save = (target: ContactTarget, c: QuickContact) =>
     update((x) => (target === 'quick' ? { ...x, contacts: [...x.contacts, c] } : { ...x, emergencyContact: c }));
@@ -559,12 +558,51 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
       >
         <Button kind="outline" icon="visibility" title="Ana ekranı önizle" onPress={onPreview} />
 
+        <ToggleRow
+          icon="wb-sunny"
+          title="Hava durumu"
+          subtitle="Ana ekranın en üstünde: şu anki sıcaklık, gökyüzü, bugünün en düşük / en yüksek sıcaklığı ve yağış uyarısı."
+          value={p.weatherOn}
+          onChange={(on) => update((x) => ({ ...x, weatherOn: on }))}
+        >
+          {p.weatherPlace ? (
+            <Txt style={styles.body}>
+              {'Yer: '}
+              <Txt style={{ fontWeight: 'bold' }}>{p.weatherPlace.name}</Txt>
+              {p.weatherPlace.detail ? ` (${p.weatherPlace.detail})` : ''}
+            </Txt>
+          ) : (
+            <Txt style={[styles.body, { color: colors.red }]}>Yer seçilmedi: hava durumu görünmez.</Txt>
+          )}
+          <Wrap>
+            <Button
+              kind="tonal"
+              icon="place"
+              title={p.weatherPlace ? 'Yeri değiştir' : 'Yer seç'}
+              onPress={() => setPlaceDialog(true)}
+            />
+          </Wrap>
+          <Hint>İnternet gerekir. Bağlantı yokken son alınan bilgi gösterilir.</Hint>
+        </ToggleRow>
+        {p.weatherOn ? (
+          <ToggleRow
+            icon="gradient"
+            title="Arka plan havaya göre değişsin"
+            subtitle="Güneşli, bulutlu, yağmurlu, karlı, fırtınalı hava ve gece için ayrı, sakin renkler. Yazılar hep okunaklı kalır."
+            value={p.weatherBackgroundOn}
+            onChange={(on) => update((x) => ({ ...x, weatherBackgroundOn: on }))}
+          />
+        ) : null}
+
         <SubTitle>Arka plan rengi</SubTitle>
         <ColorSwatches
           options={HOME_BACKGROUNDS}
           selected={p.homeBackground}
           onSelect={(c) => update((x) => ({ ...x, homeBackground: c }))}
         />
+        {p.weatherOn && p.weatherBackgroundOn ? (
+          <Hint>Arka plan hava durumuna göre değişiyor; bu renk yalnızca hava durumu alınamadığında kullanılır.</Hint>
+        ) : null}
 
         <SubTitle>Düğmeler</SubTitle>
         <Chips
@@ -694,6 +732,15 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
           onSave={(c) => {
             save(manual, c);
             setManual(null);
+          }}
+        />
+      ) : null}
+      {placeDialog ? (
+        <WeatherPlaceDialog
+          onDismiss={() => setPlaceDialog(false)}
+          onSelect={(place) => {
+            setPlaceDialog(false);
+            update((x) => ({ ...x, weatherOn: true, weatherPlace: place }));
           }}
         />
       ) : null}

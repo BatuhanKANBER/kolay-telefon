@@ -37,6 +37,11 @@ export type Battery = { percent: number; charging: boolean };
 
 type KolaySystemModule = {
   getProfile(): string;
+  /** Ana ekranın arka planı hava durumuna göre (ekranın üst rengi); null: seçilen renk. */
+  setHomeBackground(color: string | null): void;
+  /** Küçük kalıcı önbellek (ör. son hava durumu). */
+  getCache(key: string): string | null;
+  setCache(key: string, value: string): void;
   updateProfile(json: string): Report;
   activate(): Report;
   deactivate(): Report;

@@ -52,6 +52,20 @@ class KolaySystemModule : Module() {
             ActivationManager.get(ctx).onProfileChanged(old, new).toMap()
         }
 
+        /** Ana ekranın arka planı hava durumuna göre değişince (null: seçilen renge dön). */
+        Function("setHomeBackground") { color: String? ->
+            SimpleHomeActivity.setDynamicBackground(color)
+        }
+
+        /** Küçük önbellek (ör. son hava durumu): internet yokken de son bilgi gösterilebilsin. */
+        Function("getCache") { key: String ->
+            context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE).getString(key, null)
+        }
+
+        Function("setCache") { key: String, value: String ->
+            context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE).edit().putString(key, value).apply()
+        }
+
         Function("activate") {
             ActivationManager.get(context).activate(ProfileStore.get(context).current).toMap()
         }
@@ -330,5 +344,6 @@ class KolaySystemModule : Module() {
         const val REQ_PICK_CONTACT = 0x4B01
         const val REQ_HOME_ROLE = 0x4B02
         const val REQ_PICK_PHOTO = 0x4B03
+        const val CACHE_PREFS = "kolay_cache"
     }
 }
