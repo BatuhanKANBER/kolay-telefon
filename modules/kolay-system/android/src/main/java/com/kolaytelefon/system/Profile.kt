@@ -29,6 +29,45 @@ data class QuickContact(val name: String, val number: String, val photo: String?
     }
 }
 
+/**
+ * Alarm çalan hatırlatıcı (ör. ilaç saati).
+ *
+ * [days]: ISO gün numaraları (1 = Pazartesi … 7 = Pazar); boşsa her gün çalar.
+ */
+data class Reminder(
+    val id: String,
+    val label: String,
+    val hour: Int,
+    val minute: Int,
+    val days: List<Int>,
+    val on: Boolean,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("id", id)
+        .put("label", label)
+        .put("hour", hour)
+        .put("minute", minute)
+        .put("days", JSONArray(days))
+        .put("on", on)
+
+    companion object {
+        fun fromJson(o: JSONObject?): Reminder? {
+            if (o == null) return null
+            val id = o.optString("id").takeIf { it.isNotBlank() } ?: return null
+            val days = o.optJSONArray("days")?.let { arr -> (0 until arr.length()).map { arr.optInt(it) } }
+                ?.filter { it in 1..7 }?.distinct()?.sorted() ?: emptyList()
+            return Reminder(
+                id = id,
+                label = o.optString("label").trim().take(60),
+                hour = o.optInt("hour", 9).coerceIn(0, 23),
+                minute = o.optInt("minute", 0).coerceIn(0, 59),
+                days = days,
+                on = o.optBoolean("on", true),
+            )
+        }
+    }
+}
+
 /** Hızlı arama kişilerinin ana ekrandaki görünümü. İsimler JS tarafıyla aynı olmalı. */
 enum class ContactLayout { LIST, GRID2, GRID3, GRID4 }
 
@@ -60,6 +99,7 @@ data class Profile(
     val mediaVolumePercent: Int = 70,
     // Basit ana ekran
     val simpleHomeOn: Boolean = true,
+    val homeBackground: String = DEFAULT_HOME_BACKGROUND,
     val sosButtonOn: Boolean = true,
     val homeTiles: List<HomeTile> = listOf(HomeTile.PHONE, HomeTile.MESSAGES, HomeTile.CAMERA, HomeTile.GALLERY),
     val apps: List<String> = emptyList(),
@@ -67,6 +107,8 @@ data class Profile(
     val contactLayout: ContactLayout = ContactLayout.LIST,
     val emergencyContact: QuickContact? = null,
     val settingsPin: String = "",
+    // Hatırlatıcılar
+    val reminders: List<Reminder> = emptyList(),
 ) {
 
     fun toJson(): String = JSONObject().apply {
@@ -85,6 +127,7 @@ data class Profile(
         put("mediaVolumeOn", mediaVolumeOn)
         put("mediaVolumePercent", mediaVolumePercent)
         put("simpleHomeOn", simpleHomeOn)
+        put("homeBackground", homeBackground)
         put("sosButtonOn", sosButtonOn)
         put("homeTiles", JSONArray(homeTiles.map { it.name }))
         put("apps", JSONArray(apps))
@@ -92,9 +135,13 @@ data class Profile(
         put("contactLayout", contactLayout.name)
         put("emergencyContact", emergencyContact?.toJson() ?: JSONObject.NULL)
         put("settingsPin", settingsPin)
+        put("reminders", JSONArray(reminders.map { it.toJson() }))
     }.toString()
 
     companion object {
+        const val DEFAULT_HOME_BACKGROUND = "#F6F5F0"
+        private val HEX_COLOR = Regex("^#[0-9A-Fa-f]{6}$")
+
         /** Eksik ya da bozuk alanlar varsayılan değerleriyle doldurulur (ileri/geri uyumluluk). */
         fun fromJson(json: String?): Profile {
             val d = Profile()
@@ -116,6 +163,7 @@ data class Profile(
                 mediaVolumeOn = o.optBoolean("mediaVolumeOn", d.mediaVolumeOn),
                 mediaVolumePercent = o.optInt("mediaVolumePercent", d.mediaVolumePercent).coerceIn(10, 100),
                 simpleHomeOn = o.optBoolean("simpleHomeOn", d.simpleHomeOn),
+                homeBackground = o.optString("homeBackground").takeIf { HEX_COLOR.matches(it) } ?: d.homeBackground,
                 sosButtonOn = o.optBoolean("sosButtonOn", d.sosButtonOn),
                 homeTiles = o.optJSONArray("homeTiles")?.strings()
                     ?.mapNotNull { name -> HomeTile.entries.firstOrNull { it.name == name } }
@@ -128,6 +176,9 @@ data class Profile(
                     ?: d.contactLayout,
                 emergencyContact = QuickContact.fromJson(o.optJSONObject("emergencyContact")),
                 settingsPin = o.optString("settingsPin", d.settingsPin),
+                reminders = o.optJSONArray("reminders")?.let { arr ->
+                    (0 until arr.length()).mapNotNull { Reminder.fromJson(arr.optJSONObject(it)) }.distinctBy { it.id }
+                } ?: d.reminders,
             )
         }
 

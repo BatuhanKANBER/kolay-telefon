@@ -3,6 +3,12 @@
 /** photo: uygulamanın klasörüne kopyalanmış fotoğrafın "file://" adresi. */
 export type QuickContact = { name: string; number: string; photo?: string | null };
 
+/**
+ * Alarm çalan hatırlatıcı (ör. ilaç saati).
+ * days: 1 = Pazartesi … 7 = Pazar; boşsa her gün.
+ */
+export type Reminder = { id: string; label: string; hour: number; minute: number; days: number[]; on: boolean };
+
 /** Hızlı arama kişilerinin ana ekrandaki görünümü: isimli liste ya da yalnızca fotoğraflı ızgara. */
 export type ContactLayout = 'LIST' | 'GRID2' | 'GRID3' | 'GRID4';
 
@@ -27,6 +33,8 @@ export type Profile = {
   mediaVolumePercent: number;
   // Basit ana ekran
   simpleHomeOn: boolean;
+  /** Basit ana ekranın zemin rengi (#RRGGBB). */
+  homeBackground: string;
   sosButtonOn: boolean;
   homeTiles: HomeTile[];
   apps: string[];
@@ -34,6 +42,8 @@ export type Profile = {
   contactLayout: ContactLayout;
   emergencyContact: QuickContact | null;
   settingsPin: string;
+  // Hatırlatıcılar
+  reminders: Reminder[];
 };
 
 export const HOME_TILES: { key: HomeTile; label: string }[] = [
@@ -50,6 +60,53 @@ export const CONTACT_LAYOUTS: { value: ContactLayout; label: string; columns: nu
   { value: 'GRID3', label: "Izgara 3'lü", columns: 3 },
   { value: 'GRID4', label: "Izgara 4'lü", columns: 4 },
 ];
+
+/** Ana ekran için zemin renkleri: hepsinde yazılar yüksek kontrastla okunur. */
+export const HOME_BACKGROUNDS: { value: string; label: string }[] = [
+  { value: '#F6F5F0', label: 'Krem' },
+  { value: '#FFFFFF', label: 'Beyaz' },
+  { value: '#DCEBFA', label: 'Mavi' },
+  { value: '#DCF1DF', label: 'Yeşil' },
+  { value: '#FFF1C2', label: 'Sarı' },
+  { value: '#FBE1EA', label: 'Pembe' },
+  { value: '#0E2A47', label: 'Lacivert' },
+  { value: '#000000', label: 'Siyah' },
+];
+
+/** Zemin koyu mu? (koyuysa üstündeki yazılar açık renk olmalı) */
+export function isDarkColor(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+}
+
+export const WEEK_DAYS: { value: number; label: string }[] = [
+  { value: 1, label: 'Pzt' },
+  { value: 2, label: 'Sal' },
+  { value: 3, label: 'Çar' },
+  { value: 4, label: 'Per' },
+  { value: 5, label: 'Cum' },
+  { value: 6, label: 'Cmt' },
+  { value: 7, label: 'Paz' },
+];
+
+export const REMINDER_SUGGESTIONS = ['İlaç zamanı', 'Tansiyon ilacı', 'Şeker ilacı', 'Şeker ölçümü', 'Su için'];
+
+export const twoDigits = (v: number) => String(v).padStart(2, '0');
+
+export function reminderTime(r: Pick<Reminder, 'hour' | 'minute'>) {
+  return `${twoDigits(r.hour)}:${twoDigits(r.minute)}`;
+}
+
+/** "Her gün", "Hafta içi" ya da "Pzt, Çar, Cum" */
+export function reminderDays(days: number[]) {
+  if (days.length === 0 || days.length === 7) return 'Her gün';
+  if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return 'Hafta içi';
+  if (days.length === 2 && days.includes(6) && days.includes(7)) return 'Hafta sonu';
+  return WEEK_DAYS.filter((d) => days.includes(d.value)).map((d) => d.label).join(', ');
+}
+
+export const newReminderId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export const FONT_SCALES: { value: number; label: string }[] = [
   { value: 1.0, label: 'Normal' },

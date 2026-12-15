@@ -35,13 +35,16 @@ class ActivationManager private constructor(private val context: Context) {
     @Synchronized
     fun activate(profile: Profile): Report {
         setActive(true)
-        return applyFeatures(Features.all, profile)
+        val report = applyFeatures(Features.all, profile)
+        Reminders.sync(context, profile)
+        return report
     }
 
     /** Kolay mod açıkken yapılan değişiklikleri anında telefona yansıtır. */
     @Synchronized
     fun onProfileChanged(old: Profile, new: Profile): Report {
         if (!isActive) return Report()
+        if (old.reminders != new.reminders) Reminders.sync(context, new)
         val changed = Features.all.filter { it.target(old) != it.target(new) }
         if (changed.isEmpty()) return Report()
         return applyFeatures(changed, new)
@@ -63,6 +66,7 @@ class ActivationManager private constructor(private val context: Context) {
                 failures += "${feature.title}: ${e.toTurkishMessage()}"
             }
         }
+        Reminders.cancelAll(context)
         setActive(false)
         return Report(failures = failures, restoredHome = restoredHome)
     }

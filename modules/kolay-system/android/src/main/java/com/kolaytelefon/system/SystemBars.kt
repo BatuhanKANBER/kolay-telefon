@@ -12,11 +12,16 @@ internal object SystemBars {
      * görünmeyebilir. Ayrıca etkinlik yeniden oluşturulunca JS tarafındaki StatusBar ayarı yeniden
      * uygulanmaz. Bu yüzden ayarı her ekran açılışında açıkça veririz.
      */
-    fun useDarkIcons(activity: Activity) {
+    fun useDarkIcons(activity: Activity, dark: Boolean = true) {
         val window = activity.window ?: return
         WindowInsetsControllerCompat(window, window.decorView).apply {
-            isAppearanceLightStatusBars = true
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = dark
+            isAppearanceLightNavigationBars = dark
         }
     }
+
+    /** Zemin rengi koyu mu? (koyuysa üstüne açık renk simge/yazı gerekir) */
+    fun isDark(color: Int): Boolean =
+        0.299 * android.graphics.Color.red(color) + 0.587 * android.graphics.Color.green(color) +
+            0.114 * android.graphics.Color.blue(color) < 128
 }

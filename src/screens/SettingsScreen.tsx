@@ -1,15 +1,18 @@
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, Modal, PermissionsAndroid, Pressable, ScrollView, StyleSheet, ToastAndroid, View } from 'react-native';
+import { AppState, Modal, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Switch, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import KolaySystem, { type Report, type Status } from '../../modules/kolay-system';
 import { AppIcon } from '../components/AppIcon';
 import { AppPicker } from '../components/AppPicker';
 import { ContactEntryDialog, SetPinDialog, showAlert } from '../components/Dialogs';
+import { ReminderDialog } from '../components/ReminderDialog';
 import { Txt } from '../components/Txt';
 import {
   Button,
   Chips,
+  ColorSwatches,
   Divider,
   Hint,
   Icon,
@@ -21,7 +24,21 @@ import {
   Wrap,
   type IconName,
 } from '../components/ui';
-import { CONTACT_LAYOUTS, FONT_SCALES, HOME_TILES, TIMEOUTS, percent, type Profile, type QuickContact } from '../profile';
+import {
+  CONTACT_LAYOUTS,
+  FONT_SCALES,
+  HOME_BACKGROUNDS,
+  HOME_TILES,
+  TIMEOUTS,
+  isDarkColor,
+  newReminderId,
+  percent,
+  reminderDays,
+  reminderTime,
+  type Profile,
+  type QuickContact,
+  type Reminder,
+} from '../profile';
 import { activate, deactivate, refresh, updateProfile, useKolay } from '../store';
 import { colors } from '../theme';
 import { HomeScreen } from './HomeScreen';
@@ -109,6 +126,7 @@ export function SettingsScreen() {
         <PermissionsSection status={status} simpleHomeOn={profile.simpleHomeOn} />
         <DisplaySection p={profile} update={update} />
         <SoundSection p={profile} update={update} />
+        <RemindersSection p={profile} status={status} update={update} />
         <HomeSection p={profile} update={update} onPreview={() => setPreview(true)} />
 
         <View style={[styles.notice, { backgroundColor: colors.card, flexDirection: 'row', gap: 12 }]}>
@@ -127,6 +145,7 @@ export function SettingsScreen() {
         navigationBarTranslucent
         onRequestClose={() => setPreview(false)}
       >
+        {preview ? <StatusBar style={isDarkColor(profile.homeBackground) ? 'light' : 'dark'} /> : null}
         <HomeScreen preview onExitPreview={() => setPreview(false)} />
       </Modal>
     </View>
@@ -341,6 +360,117 @@ function SoundSection({ p, update }: { p: Profile; update: Update }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Hatırlatıcılar
+// ---------------------------------------------------------------------------------------------
+
+/** Android 13+: bildirim izni penceresi; kalıcı reddedildiyse bildirim ayarları açılır. */
+async function requestNotifications() {
+  if (Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+    const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS);
+    if (result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) KolaySystem.openNotificationSettings();
+  } else {
+    KolaySystem.openNotificationSettings();
+  }
+  refresh();
+}
+
+const byTime = (a: Reminder, b: Reminder) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute);
+
+function RemindersSection({ p, status, update }: { p: Profile; status: Status; update: Update }) {
+  const [editing, setEditing] = useState<Reminder | null>(null);
+  const isNew = editing != null && !p.reminders.some((r) => r.id === editing.id);
+
+  const save = (r: Reminder) => {
+    setEditing(null);
+    update((x) => ({
+      ...x,
+      reminders: (x.reminders.some((y) => y.id === r.id) ? x.reminders.map((y) => (y.id === r.id ? r : y)) : [...x.reminders, r]).sort(
+        byTime,
+      ),
+    }));
+    if (!KolaySystem.getStatus().notifications) void requestNotifications();
+  };
+
+  const test = async (label: string) => {
+    if (!KolaySystem.getStatus().notifications) await requestNotifications();
+    KolaySystem.testReminder(label);
+  };
+
+  const has = p.reminders.length > 0;
+  return (
+    <Section title="Hatırlatıcılar">
+      <Hint>İlaç saati gibi hatırlatmalarda alarm çalar ve ekranda büyük yazıyla gösterilir. Yalnızca Kolay mod açıkken çalar.</Hint>
+
+      {has && !status.notifications ? (
+        <PermissionNotice text="Alarmın sesli çalması için bildirim izni gerekli." onPress={() => void requestNotifications()} />
+      ) : null}
+      {has && status.notifications && !status.fullScreenAlarms ? (
+        <PermissionNotice
+          text="Telefon kilitliyken alarm penceresinin açılabilmesi için izin verin."
+          onPress={() => KolaySystem.openFullScreenAlarmSettings()}
+        />
+      ) : null}
+      {has && !status.exactAlarms ? (
+        <PermissionNotice text="Alarmların tam zamanında çalması için izin verin." onPress={() => KolaySystem.openExactAlarmSettings()} />
+      ) : null}
+
+      {p.reminders.map((r) => (
+        <View key={r.id} style={styles.item}>
+          <Pressable
+            style={styles.reminderMain}
+            onPress={() => setEditing(r)}
+            accessibilityRole="button"
+            accessibilityLabel={`${reminderTime(r)} ${r.label}, düzenle`}
+          >
+            <Txt style={[styles.reminderTime, !r.on && { color: colors.textMuted }]}>{reminderTime(r)}</Txt>
+            <View style={{ flex: 1 }}>
+              <Txt style={styles.itemTitle}>{r.label}</Txt>
+              <Hint>{reminderDays(r.days)}</Hint>
+            </View>
+          </Pressable>
+          <Switch
+            value={r.on}
+            onValueChange={(on) => update((x) => ({ ...x, reminders: x.reminders.map((y) => (y.id === r.id ? { ...y, on } : y)) }))}
+            trackColor={{ true: colors.primary, false: '#79747E' }}
+            thumbColor={colors.white}
+            accessibilityLabel={`${r.label} açık`}
+          />
+          <Pressable
+            onPress={() => update((x) => ({ ...x, reminders: x.reminders.filter((y) => y.id !== r.id) }))}
+            style={styles.remove}
+            accessibilityRole="button"
+            accessibilityLabel={`${r.label} sil`}
+          >
+            <Icon name="delete" color={colors.textMuted} />
+          </Pressable>
+        </View>
+      ))}
+
+      <Button
+        kind="outline"
+        icon="alarm-add"
+        title="Hatırlatıcı ekle"
+        onPress={() => setEditing({ id: newReminderId(), label: 'İlaç zamanı', hour: 9, minute: 0, days: [], on: true })}
+      />
+
+      {editing ? (
+        <ReminderDialog initial={editing} isNew={isNew} onSave={save} onTest={(l) => void test(l)} onDismiss={() => setEditing(null)} />
+      ) : null}
+    </Section>
+  );
+}
+
+function PermissionNotice(props: { text: string; onPress: () => void }) {
+  return (
+    <View style={[styles.notice, { backgroundColor: colors.redContainer, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      <Icon name="notifications-off" color={colors.red} />
+      <Txt style={[styles.body, { flex: 1 }]}>{props.text}</Txt>
+      <Button kind="tonal" title="İzin ver" onPress={props.onPress} />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Basit ana ekran
 // ---------------------------------------------------------------------------------------------
 
@@ -373,6 +503,13 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
         onChange={(on) => update((x) => ({ ...x, simpleHomeOn: on }))}
       >
         <Button kind="outline" icon="visibility" title="Ana ekranı önizle" onPress={onPreview} />
+
+        <SubTitle>Arka plan rengi</SubTitle>
+        <ColorSwatches
+          options={HOME_BACKGROUNDS}
+          selected={p.homeBackground}
+          onSelect={(c) => update((x) => ({ ...x, homeBackground: c }))}
+        />
 
         <SubTitle>Düğmeler</SubTitle>
         <Chips
@@ -571,4 +708,6 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   itemTitle: { fontSize: 16, color: colors.text },
   remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  reminderMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
+  reminderTime: { fontSize: 26, fontWeight: 'bold', color: colors.text, minWidth: 76 },
 });

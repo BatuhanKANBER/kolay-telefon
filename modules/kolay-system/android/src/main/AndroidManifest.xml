@@ -13,6 +13,17 @@
     <!-- İsteğe bağlı: telefon sessiz / Rahatsız Etmeyin modundayken zil sesini değiştirebilmek. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
+    <!-- Hatırlatıcılar (ör. ilaç saati): alarm sesiyle bildirim, tam zamanında çalma, kilit ekranında
+         tam ekran pencere ve telefon yeniden başlayınca alarmları yeniden kurma. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
@@ -51,5 +62,34 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <!-- Hatırlatıcı çalınca açılan büyük pencere (kilit ekranının üstünde). -->
+        <activity
+            android:name="com.kolaytelefon.system.ReminderActivity"
+            android:configChanges="fontScale|density|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity="com.kolaytelefon.reminder"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:turnScreenOn="true"
+            tools:targetApi="27" />
+
+        <receiver
+            android:name="com.kolaytelefon.system.ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name="com.kolaytelefon.system.ReminderBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

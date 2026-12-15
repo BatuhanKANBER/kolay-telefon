@@ -33,7 +33,8 @@
         {
           "style": "dark"
         }
-      ]
+      ],
+      "./plugins/withKolayConfigChanges"
     ],
     "extra": {
       "eas": {

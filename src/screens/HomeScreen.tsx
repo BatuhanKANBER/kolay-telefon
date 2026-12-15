@@ -7,7 +7,7 @@ import { AppIcon } from '../components/AppIcon';
 import { Dialog, DialogButton, PinEntryDialog } from '../components/Dialogs';
 import { MaxFontScale, Txt } from '../components/Txt';
 import { Icon, initialOf, type IconName } from '../components/ui';
-import { CONTACT_LAYOUTS, HOME_TILES, type HomeTile, type QuickContact } from '../profile';
+import { CONTACT_LAYOUTS, HOME_TILES, isDarkColor, type HomeTile, type QuickContact } from '../profile';
 import { useKolay } from '../store';
 import { home } from '../theme';
 
@@ -67,11 +67,12 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
   };
 
   const rows = chunk(tiles, 2);
+  const ink = inkOn(profile.homeBackground);
   const columns = CONTACT_LAYOUTS.find((l) => l.value === profile.contactLayout)?.columns ?? 1;
 
   return (
     <MaxFontScale.Provider value={1.15}>
-      <View style={[styles.screen, { paddingTop: insets.top }]}>
+      <View style={[styles.screen, { paddingTop: insets.top, backgroundColor: profile.homeBackground }]}>
         <ScrollView contentContainerStyle={[styles.content, { paddingTop: 12, paddingBottom: insets.bottom + 12 }]}>
           {preview ? (
             <View style={styles.preview}>
@@ -82,7 +83,7 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
             </View>
           ) : null}
 
-          <Clock />
+          <Clock ink={ink} />
 
           {profile.sosButtonOn ? (
             <Pressable
@@ -132,8 +133,8 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
             accessibilityRole="button"
             accessibilityHint="Ayarları açmak için basılı tutun"
           >
-            <Icon name="settings" size={22} color={home.subtle} />
-            <Txt style={styles.settingsText}>Ayarlar</Txt>
+            <Icon name="settings" size={22} color={ink.subtle} />
+            <Txt style={[styles.settingsText, { color: ink.subtle }]}>Ayarlar</Txt>
           </Pressable>
         </ScrollView>
       </View>
@@ -223,7 +224,16 @@ function useBattery() {
   return battery;
 }
 
-function Clock() {
+/** Zemin rengine göre okunaklı yazı renkleri. */
+type Ink = { text: string; subtle: string; ok: string; warn: string };
+
+function inkOn(background: string): Ink {
+  return isDarkColor(background)
+    ? { text: '#FFFFFF', subtle: '#D6D6D6', ok: '#7BD88F', warn: '#FF8A80' }
+    : { text: home.text, subtle: home.subtle, ok: home.green, warn: home.sos };
+}
+
+function Clock({ ink }: { ink: Ink }) {
   const now = useNow();
   const battery = useBattery();
   const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
@@ -232,16 +242,16 @@ function Clock() {
 
   return (
     <View style={styles.clock}>
-      <Txt style={styles.time}>{time}</Txt>
-      <Txt style={styles.date}>{date}</Txt>
+      <Txt style={[styles.time, { color: ink.text }]}>{time}</Txt>
+      <Txt style={[styles.date, { color: ink.subtle }]}>{date}</Txt>
       {battery ? (
         <View style={styles.battery}>
           <Icon
             name={battery.charging ? 'battery-charging-full' : low ? 'battery-alert' : 'battery-full'}
             size={30}
-            color={low ? home.sos : home.green}
+            color={low ? ink.warn : ink.ok}
           />
-          <Txt style={[styles.batteryText, low && { color: home.sos, fontWeight: 'bold' }]}>
+          <Txt style={[styles.batteryText, { color: ink.subtle }, low && { color: ink.warn, fontWeight: 'bold' }]}>
             {`Pil %${battery.percent}${battery.charging ? ' – şarj oluyor' : low ? ' – şarj edin!' : ''}`}
           </Txt>
         </View>

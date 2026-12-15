@@ -73,6 +73,9 @@ class KolaySystemModule : Module() {
                 "dndAccess" to ctx.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted,
                 "isDefaultHome" to HomeHelper.isOurHomeDefault(ctx),
                 "defaultHomePackage" to HomeHelper.currentDefaultHomePackage(ctx),
+                "notifications" to Reminders.canPostNotifications(ctx),
+                "fullScreenAlarms" to Reminders.canUseFullScreen(ctx),
+                "exactAlarms" to Reminders.canScheduleExact(ctx),
             )
         }
 
@@ -90,6 +93,43 @@ class KolaySystemModule : Module() {
         Function("openDndSettings") {
             context.startFirst(listOf(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)))
         }
+
+        Function("openNotificationSettings") {
+            val ctx = context
+            ctx.startFirst(
+                listOf(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")),
+                ),
+            )
+        }
+
+        /** Android 14+: kilit ekranında tam ekran alarm penceresi izni. */
+        Function("openFullScreenAlarmSettings") {
+            val ctx = context
+            val intents = buildList {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                    add(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${ctx.packageName}")))
+                }
+                add(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+            }
+            ctx.startFirst(intents)
+        }
+
+        /** Android 12+: tam zamanında alarm izni (genelde zaten verilidir). */
+        Function("openExactAlarmSettings") {
+            val ctx = context
+            val intents = buildList {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    add(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
+                }
+                add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+            }
+            ctx.startFirst(intents)
+        }
+
+        /** Hatırlatıcıyı hemen çaldırır ("Dene" düğmesi). */
+        Function("testReminder") { label: String -> Reminders.test(context, label) }
 
         Function("openHomeSettings") {
             openHomeSettings()

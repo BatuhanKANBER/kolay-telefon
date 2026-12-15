@@ -54,9 +54,10 @@ export function DialogButton(props: { title: string; onPress: () => void; disabl
  * Kontrolsüz metin alanı: yazılan metni yerel taraf tutar, JS yalnızca izler. Böylece yavaş
  * telefonlarda hızlı yazarken harfler kaybolmaz / yer değiştirmez.
  */
-function Field(props: {
+export function Field(props: {
   label: string;
   onChange: (v: string) => void;
+  defaultValue?: string;
   keyboard?: 'default' | 'phone-pad' | 'number-pad';
   secure?: boolean;
   autoFocus?: boolean;
@@ -67,6 +68,7 @@ function Field(props: {
       <Txt style={styles.label}>{props.label}</Txt>
       <TextInput
         onChangeText={props.onChange}
+        defaultValue={props.defaultValue}
         maxLength={props.maxLength}
         keyboardType={props.keyboard ?? 'default'}
         secureTextEntry={props.secure}

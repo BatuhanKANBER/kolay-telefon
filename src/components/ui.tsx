@@ -2,6 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ComponentProps, ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { isDarkColor } from '../profile';
 import { colors } from '../theme';
 import { Txt } from './Txt';
 
@@ -77,6 +78,36 @@ export function Chips<T>(props: {
           >
             {on ? <Icon name="check" size={18} color={colors.text} /> : null}
             <Txt style={styles.chipText}>{o.label}</Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Renk seçici: yuvarlak renk örnekleri, altında adı. */
+export function ColorSwatches(props: {
+  options: { value: string; label: string }[];
+  selected: string;
+  onSelect: (value: string) => void;
+}) {
+  return (
+    <View style={styles.wrap}>
+      {props.options.map((o) => {
+        const on = o.value.toUpperCase() === props.selected.toUpperCase();
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => props.onSelect(o.value)}
+            style={styles.swatchItem}
+            accessibilityRole="button"
+            accessibilityLabel={o.label}
+            accessibilityState={{ selected: on }}
+          >
+            <View style={[styles.swatch, { backgroundColor: o.value }, on && styles.swatchOn]}>
+              {on ? <Icon name="check" size={24} color={isDarkColor(o.value) ? colors.white : colors.text} /> : null}
+            </View>
+            <Txt style={styles.swatchLabel}>{o.label}</Txt>
           </Pressable>
         );
       })}
@@ -202,6 +233,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
+  swatchItem: { alignItems: 'center', width: 64, gap: 4 },
+  swatch: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchOn: { borderWidth: 3, borderColor: colors.primary },
+  swatchLabel: { fontSize: 13, color: colors.text },
   chipOn: { backgroundColor: colors.greenContainer, borderColor: colors.greenContainer },
   chipText: { fontSize: 15, color: colors.text },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },

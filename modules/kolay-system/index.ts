@@ -21,6 +21,12 @@ export type Status = {
   dndAccess: boolean;
   isDefaultHome: boolean;
   defaultHomePackage: string | null;
+  /** Hatırlatıcılar için: bildirim izni verildi mi / bildirimler açık mı? */
+  notifications: boolean;
+  /** Android 14+: kilit ekranında tam ekran alarm penceresi açılabilir mi? */
+  fullScreenAlarms: boolean;
+  /** Android 12+: alarmlar tam zamanında çalabilir mi? */
+  exactAlarms: boolean;
 };
 
 export type PickedContact = { name: string; number: string; photo: string | null };
@@ -39,6 +45,11 @@ type KolaySystemModule = {
   openHomeSettings(): void;
   requestDefaultHome(): void;
   openSettings(): void;
+  openNotificationSettings(): void;
+  openFullScreenAlarmSettings(): void;
+  openExactAlarmSettings(): void;
+  /** Hatırlatıcıyı hemen çaldırır ("Dene"). */
+  testReminder(label: string): void;
 
   call(number: string): void;
   openTile(tile: string): void;
