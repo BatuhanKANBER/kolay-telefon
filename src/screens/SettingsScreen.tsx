@@ -417,7 +417,7 @@ function RemindersSection({ p, status, update }: { p: Profile; status: Status; u
       {p.reminders.map((r) => (
         <View key={r.id} style={styles.item}>
           <Pressable
-            style={styles.reminderMain}
+            style={[styles.reminderMain, styles.itemBody]}
             onPress={() => setEditing(r)}
             accessibilityRole="button"
             accessibilityLabel={`${reminderTime(r)} ${r.label}, düzenle`}
@@ -428,21 +428,23 @@ function RemindersSection({ p, status, update }: { p: Profile; status: Status; u
               <Hint>{reminderDays(r.days)}</Hint>
             </View>
           </Pressable>
-          <Switch
-            value={r.on}
-            onValueChange={(on) => update((x) => ({ ...x, reminders: x.reminders.map((y) => (y.id === r.id ? { ...y, on } : y)) }))}
-            trackColor={{ true: colors.primary, false: '#79747E' }}
-            thumbColor={colors.white}
-            accessibilityLabel={`${r.label} açık`}
-          />
-          <Pressable
-            onPress={() => update((x) => ({ ...x, reminders: x.reminders.filter((y) => y.id !== r.id) }))}
-            style={styles.remove}
-            accessibilityRole="button"
-            accessibilityLabel={`${r.label} sil`}
-          >
-            <Icon name="delete" color={colors.textMuted} />
-          </Pressable>
+          <View style={styles.itemActions}>
+            <Switch
+              value={r.on}
+              onValueChange={(on) => update((x) => ({ ...x, reminders: x.reminders.map((y) => (y.id === r.id ? { ...y, on } : y)) }))}
+              trackColor={{ true: colors.primary, false: '#79747E' }}
+              thumbColor={colors.white}
+              accessibilityLabel={`${r.label} açık`}
+            />
+            <Pressable
+              onPress={() => update((x) => ({ ...x, reminders: x.reminders.filter((y) => y.id !== r.id) }))}
+              style={styles.remove}
+              accessibilityRole="button"
+              accessibilityLabel={`${r.label} sil`}
+            >
+              <Icon name="delete" color={colors.textMuted} />
+            </Pressable>
+          </View>
         </View>
       ))}
 
@@ -681,14 +683,16 @@ function ItemRow(props: { leading: ReactNode; title: string; subtitle?: string; 
   return (
     <View style={styles.item}>
       {props.leading}
-      <View style={{ flex: 1 }}>
+      <View style={styles.itemBody}>
         <Txt style={styles.itemTitle}>{props.title}</Txt>
         {props.subtitle ? <Hint>{props.subtitle}</Hint> : null}
       </View>
-      {props.action}
-      <Pressable onPress={props.onRemove} style={styles.remove} accessibilityRole="button" accessibilityLabel={`${props.title} kaldır`}>
-        <Icon name="delete" color={colors.textMuted} />
-      </Pressable>
+      <View style={styles.itemActions}>
+        {props.action}
+        <Pressable onPress={props.onRemove} style={styles.remove} accessibilityRole="button" accessibilityLabel={`${props.title} kaldır`}>
+          <Icon name="delete" color={colors.textMuted} />
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -705,7 +709,10 @@ const styles = StyleSheet.create({
   body: { fontSize: 15, color: colors.text, lineHeight: 21 },
   permission: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 10 },
   rowTitle: { fontSize: 17, color: colors.text, fontWeight: '500' },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Dar ekranda (ör. "Ekran boyutu" büyütülmüş) düğmeler alt satıra iner; ad sütunu ezilmez.
+  item: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  itemBody: { flex: 1, minWidth: 96 },
+  itemActions: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
   itemTitle: { fontSize: 16, color: colors.text },
   remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   reminderMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },

@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   swatchOn: { borderWidth: 3, borderColor: colors.primary },
-  swatchLabel: { fontSize: 13, color: colors.text },
+  swatchLabel: { fontSize: 13, color: colors.text, textAlign: 'center' },
   chipOn: { backgroundColor: colors.greenContainer, borderColor: colors.greenContainer },
   chipText: { fontSize: 15, color: colors.text },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },

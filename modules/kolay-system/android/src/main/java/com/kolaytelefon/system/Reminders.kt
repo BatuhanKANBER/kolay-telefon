@@ -11,8 +11,14 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -27,13 +33,15 @@ import java.util.Calendar
  * Yalnızca Kolay mod açıkken kuruludur ([ActivationManager]); KAPAT'a basınca hepsi silinir ve
  * telefon yine eski haline döner.
  *
- * Ses, "ısrarcı" (FLAG_INSISTENT) bir bildirimden gelir: kullanıcı TAMAM ya da "10 dk sonra"
- * diyene kadar (en çok [RING_MS] boyunca) tekrar eder ve alarm ses düzeyini kullanır.
+ * Ses önce "ısrarcı" (FLAG_INSISTENT) bir bildirimden gelir; pencere ekrana gelince sesi pencere
+ * devralır ([onScreenShown]). Her iki durumda da kullanıcı TAMAM ya da "10 dk sonra" diyene kadar
+ * (en çok [RING_MS] boyunca) tekrar eder ve alarm ses düzeyini kullanır.
  */
 object Reminders {
 
     private const val TAG = "KolayTelefon"
     private const val CHANNEL = "kolay_hatirlatici"
+    private const val CHANNEL_RINGING = "kolay_hatirlatici_caliyor"
     private const val PREFS = "reminders"
     private const val KEY_SCHEDULED = "scheduled_ids"
     private const val RING_MS = 10 * 60_000L
@@ -147,17 +155,15 @@ object Reminders {
 
     /** Alarmı çalar: tam ekran pencere + alarm sesiyle tekrarlayan bildirim. */
     fun ring(context: Context, reminder: Reminder) {
-        ensureChannel(context)
+        // Aynı hatırlatıcı önceki çalışında süresi dolup kendiliğinden sustuysa: yeniden başlat.
+        if (ringingId == reminder.id) {
+            stopSound()
+            ringingId = null
+        }
+        ensureChannels(context)
         val time = "%02d:%02d".format(reminder.hour, reminder.minute)
         val title = reminder.label.ifBlank { "Hatırlatma" }
-        val notificationId = notificationId(reminder.id)
-        val screen = ReminderActivity.intent(context, reminder.id, title, time)
-        val screenPending = PendingIntent.getActivity(
-            context,
-            notificationId,
-            screen,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        val screen = screenPending(context, reminder.id, title, time)
 
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
@@ -168,8 +174,8 @@ object Reminders {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setContentIntent(screenPending)
-            .setFullScreenIntent(screenPending, true)
+            .setContentIntent(screen)
+            .setFullScreenIntent(screen, true)
             .addAction(0, "TAMAM", actionPending(context, ACTION_DISMISS, reminder.id))
             .addAction(0, "10 dk sonra", actionPending(context, ACTION_SNOOZE, reminder.id))
             .setTimeoutAfter(RING_MS)
@@ -179,21 +185,48 @@ object Reminders {
             .build()
             .apply { flags = flags or Notification.FLAG_INSISTENT }
 
-        if (canPostNotifications(context)) {
-            try {
-                NotificationManagerCompat.from(context).notify(notificationId, notification)
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Hatırlatma bildirimi gösterilemedi", e)
-            }
-        }
+        notify(context, reminder.id, notification)
         // Ekran açıkken ve ana ekranımız öndeyken pencere doğrudan açılabilir; Android izin
         // vermezse bildirimdeki tam ekran pencere / dokunma yine açar.
-        runCatching { context.startActivity(screen.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        runCatching { context.startActivity(ReminderActivity.intent(context, reminder.id, title, time)) }
+    }
+
+    /**
+     * Alarm penceresi ekranda: sesi artık pencere çalar ve sesli bildirim, sessiz bir "çalıyor"
+     * bildirimine döner. Yoksa Android bildirimi pencerenin üstünde sabit tutar ve saati örter.
+     * Sessiz bildirim, pencereden çıkılırsa (ör. ana ekran tuşu) alarmı susturmak ya da
+     * pencereye dönmek için kalır.
+     */
+    fun onScreenShown(context: Context, id: String, title: String, time: String) {
+        if (ringingId == id) return // zaten pencere çalıyor (ör. pencereye geri dönüldü)
+        ensureChannels(context)
+        cancelNotification(context, id) // sesli bildirimi ve sesini kaldırır
+        val quiet = NotificationCompat.Builder(context, CHANNEL_RINGING)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setContentTitle(title)
+            .setContentText("Saat $time – çalıyor")
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setSilent(true)
+            .setContentIntent(screenPending(context, id, title, time))
+            .addAction(0, "TAMAM", actionPending(context, ACTION_DISMISS, id))
+            .addAction(0, "10 dk sonra", actionPending(context, ACTION_SNOOZE, id))
+            .setTimeoutAfter(RING_MS)
+            .build()
+        notify(context, id, quiet)
+        startSound(context)
+        ringingId = id
     }
 
     /** Çalan alarmı susturur. */
     fun stop(context: Context, id: String) {
         cancelNotification(context, id)
+        if (ringingId == id) {
+            stopSound()
+            ringingId = null
+        }
         onStopped?.invoke(id)
     }
 
@@ -215,6 +248,23 @@ object Reminders {
 
     const val TEST_ID = "deneme"
 
+    private fun notify(context: Context, id: String, notification: Notification) {
+        if (!canPostNotifications(context)) return
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId(id), notification)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Hatırlatma bildirimi gösterilemedi", e)
+        }
+    }
+
+    private fun screenPending(context: Context, id: String, title: String, time: String): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            notificationId(id),
+            ReminderActivity.intent(context, id, title, time),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
     private fun actionPending(context: Context, action: String, id: String): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java)
             .setAction(action)
@@ -230,25 +280,98 @@ object Reminders {
 
     private val VIBRATION = longArrayOf(0, 800, 600, 800, 600, 800)
 
-    private fun ensureChannel(context: Context) {
+    // ------------------------------------------------------------------------- Pencerenin sesi
+
+    /** Penceresi ekranda olan (sesi pencerenin çaldığı) hatırlatıcı. */
+    @Volatile
+    private var ringingId: String? = null
+    private var player: MediaPlayer? = null
+    private var vibrator: Vibrator? = null
+    private val handler by lazy { Handler(Looper.getMainLooper()) }
+    private val stopAfterTimeout = Runnable { stopSound() }
+
+    private val ALARM_AUDIO: AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    /** Alarm sesini (yoksa zil / bildirim sesini) döngüde çalar ve titreştirir; [RING_MS] sonra susar. */
+    @Synchronized
+    private fun startSound(context: Context) {
+        stopSound()
+        val sounds = listOf(
+            Settings.System.DEFAULT_ALARM_ALERT_URI,
+            Settings.System.DEFAULT_RINGTONE_URI,
+            Settings.System.DEFAULT_NOTIFICATION_URI,
+        )
+        for (uri in sounds) {
+            val p = MediaPlayer()
+            try {
+                p.setAudioAttributes(ALARM_AUDIO)
+                p.setDataSource(context, uri)
+                p.isLooping = true
+                p.prepare()
+                p.start()
+                player = p
+                break
+            } catch (e: Exception) {
+                Log.w(TAG, "Alarm sesi çalınamadı: $uri", e)
+                p.release()
+            }
+        }
+        val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Vibrator::class.java)
+        }
+        if (v != null && v.hasVibrator()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                @Suppress("DEPRECATION")
+                v.vibrate(VibrationEffect.createWaveform(VIBRATION, 0), ALARM_AUDIO)
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(VIBRATION, 0, ALARM_AUDIO)
+            }
+            vibrator = v
+        }
+        handler.postDelayed(stopAfterTimeout, RING_MS)
+    }
+
+    @Synchronized
+    private fun stopSound() {
+        handler.removeCallbacks(stopAfterTimeout)
+        player?.let { p -> runCatching { p.stop() }; p.release() }
+        player = null
+        vibrator?.cancel()
+        vibrator = null
+    }
+
+    private fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL) != null) return
-        val channel = NotificationChannel(CHANNEL, "Hatırlatıcılar", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "İlaç gibi hatırlatmalar: alarm sesiyle çalar."
-            setSound(
-                Settings.System.DEFAULT_ALARM_ALERT_URI,
-                AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                    .build(),
+        if (nm.getNotificationChannel(CHANNEL) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL, "Hatırlatıcılar", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "İlaç gibi hatırlatmalar: alarm sesiyle çalar."
+                    setSound(Settings.System.DEFAULT_ALARM_ALERT_URI, ALARM_AUDIO)
+                    enableVibration(true)
+                    vibrationPattern = VIBRATION
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    setBypassDnd(true) // yalnızca Rahatsız Etmeyin erişimi verildiyse etkili olur
+                },
             )
-            enableVibration(true)
-            vibrationPattern = VIBRATION
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            setBypassDnd(true) // yalnızca Rahatsız Etmeyin erişimi verildiyse etkili olur
         }
-        nm.createNotificationChannel(channel)
+        if (nm.getNotificationChannel(CHANNEL_RINGING) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CHANNEL_RINGING, "Çalan hatırlatıcı", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Hatırlatma penceresi açıkken bildirimde kalan TAMAM / 10 dk sonra düğmeleri."
+                    setSound(null, null)
+                    enableVibration(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                },
+            )
+        }
     }
 
     // ------------------------------------------------------------------------- İzin durumu

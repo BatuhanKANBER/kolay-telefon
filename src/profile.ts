@@ -61,15 +61,29 @@ export const CONTACT_LAYOUTS: { value: ContactLayout; label: string; columns: nu
   { value: 'GRID4', label: "Izgara 4'lü", columns: 4 },
 ];
 
-/** Ana ekran için zemin renkleri: hepsinde yazılar yüksek kontrastla okunur. */
+/**
+ * Ana ekran için zemin renkleri. Ara tonlar bilerek yok: her renk ya çok açık (üstünde koyu
+ * yazı) ya da çok koyu (üstünde beyaz yazı), böylece yazılar her zaman yüksek kontrastla okunur.
+ */
 export const HOME_BACKGROUNDS: { value: string; label: string }[] = [
+  // Açık renkler
   { value: '#F6F5F0', label: 'Krem' },
   { value: '#FFFFFF', label: 'Beyaz' },
-  { value: '#DCEBFA', label: 'Mavi' },
-  { value: '#DCF1DF', label: 'Yeşil' },
+  { value: '#ECEFF1', label: 'Gri' },
+  { value: '#EFE4D2', label: 'Bej' },
   { value: '#FFF1C2', label: 'Sarı' },
+  { value: '#FFE2CC', label: 'Şeftali' },
   { value: '#FBE1EA', label: 'Pembe' },
+  { value: '#E9E1F7', label: 'Lila' },
+  { value: '#DCEBFA', label: 'Mavi' },
+  { value: '#D4F1EC', label: 'Turkuaz' },
+  { value: '#DCF1DF', label: 'Yeşil' },
+  // Koyu renkler
   { value: '#0E2A47', label: 'Lacivert' },
+  { value: '#1B4332', label: 'Koyu yeşil' },
+  { value: '#5A1A2B', label: 'Bordo' },
+  { value: '#36225E', label: 'Mor' },
+  { value: '#2B2F33', label: 'Antrasit' },
   { value: '#000000', label: 'Siyah' },
 ];
 
