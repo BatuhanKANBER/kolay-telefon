@@ -21,7 +21,7 @@ import {
 } from '../profile';
 import { useKolay } from '../store';
 import { home } from '../theme';
-import { degrees, describe, skyFor, useWeather, type Weather, type WeatherState } from '../weather';
+import { degrees, describe, skyFor, useWeather, type Look, type Weather, type WeatherState } from '../weather';
 
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -331,6 +331,21 @@ const hhmm = (ms: number) => {
 };
 
 /** Seçilen yerin şu anki hava durumu, bugünün en yüksek / en düşük sıcaklığı, yağış uyarısı. */
+/** Hava simgesi; parçalı bulutluda bulutun arkasından güneş (gece ay) görünür. */
+function WeatherIcon({ look, size }: { look: Look; size: number }) {
+  if (!look.behind) return <Icon name={look.icon} size={size} color={look.color} />;
+  return (
+    <View style={{ width: size, height: size }}>
+      <View style={{ position: 'absolute', right: -size * 0.04, top: -size * 0.06 }}>
+        <Icon name={look.behind.icon} size={size * 0.66} color={look.behind.color} />
+      </View>
+      <View style={{ position: 'absolute', left: -size * 0.02, bottom: -size * 0.06 }}>
+        <Icon name={look.icon} size={size * 0.86} color={look.color} />
+      </View>
+    </View>
+  );
+}
+
 function WeatherCard(props: { place: WeatherPlace; state: WeatherState; ink: Ink; dark: boolean; glass: boolean }) {
   const { place, state, ink, dark, glass } = props;
   const { weather, failed } = state;
@@ -366,7 +381,7 @@ function WeatherCard(props: { place: WeatherPlace; state: WeatherState; ink: Ink
   return (
     <View style={cardStyle} accessible accessibilityLabel={label}>
       <View style={styles.weatherMain}>
-        <Icon name={look.icon} size={60} color={look.color} />
+        <WeatherIcon look={look} size={60} />
         <Txt style={[styles.weatherTemp, { color: ink.text }]}>{degrees(weather.temp)}</Txt>
         <View style={styles.weatherBody}>
           <Txt style={[styles.weatherText, { color: ink.text }]} numberOfLines={2}>

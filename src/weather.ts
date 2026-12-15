@@ -136,7 +136,8 @@ export async function fetchWeather(place: WeatherPlace): Promise<Weather> {
   };
 }
 
-type Look = { text: string; icon: IconName; color: string };
+/** behind: arkada kalan ikinci simge (parçalı bulutlu: bulutun arkasında güneş / ay). */
+export type Look = { text: string; icon: IconName; color: string; behind?: { icon: IconName; color: string } };
 
 const SUN = '#F59E0B';
 const MOON = '#9FA8DA';
@@ -154,7 +155,12 @@ export function describe(code: number, isDay: boolean): Look {
     case 1:
       return sky('Az bulutlu');
     case 2:
-      return { text: 'Parçalı bulutlu', icon: 'wb-cloudy', color: CLOUD };
+      return {
+        text: 'Parçalı bulutlu',
+        icon: 'cloud',
+        color: CLOUD,
+        behind: isDay ? { icon: 'wb-sunny', color: SUN } : { icon: 'nightlight', color: MOON },
+      };
     case 3:
       return { text: 'Kapalı', icon: 'cloud', color: CLOUD };
     case 45:
@@ -208,7 +214,8 @@ export type SceneKind = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rai
 
 /** WMO kodu → sahne ve yoğunluk (0–1: hafif/orta/şiddetli yağış, yoğun kar). */
 export function sceneFor(code: number): { kind: SceneKind; heavy: number } {
-  if (code <= 1) return { kind: 'clear', heavy: 0 };
+  if (code === 0) return { kind: 'clear', heavy: 0 };
+  if (code === 1) return { kind: 'clear', heavy: 0.5 }; // az bulutlu: güneşli, tek küçük bulut
   if (code === 2) return { kind: 'partly', heavy: 0 };
   if (code === 45 || code === 48) return { kind: 'fog', heavy: 0 };
   if (code >= 51 && code <= 57) return { kind: 'drizzle', heavy: 0 };
@@ -229,9 +236,10 @@ export function sceneFor(code: number): { kind: SceneKind; heavy: number } {
  */
 export type Sky = { base: string; gradient: string; kind: SceneKind; heavy: number; isDay: boolean };
 
-const DAY: Record<SceneKind, [string, string]> = {
-  clear: ['#7CC2F2', '#D4ECFB'], // güneşli mavi gökyüzü
-  partly: ['#99C6E8', '#E2EEF7'],
+/** Yukarıdan aşağı renkler (2 ya da 3 durak); ilki üst renk (base). */
+const DAY: Record<SceneKind, string[]> = {
+  clear: ['#74BFF2', '#C4E4FA 60%', '#FFF3D6'], // güneşli: canlı mavi gökyüzü, en altta güneş ışığı (yeşile çalmadan)
+  partly: ['#A8BCCC', '#E4E9EE'], // parçalı bulutlu: daha soluk, gri-mavi
   cloudy: ['#B9C3CD', '#E4E8EC'],
   fog: ['#C4CBD1', '#E8EBED'],
   drizzle: ['#A9BCCD', '#DCE4EB'],
@@ -239,9 +247,9 @@ const DAY: Record<SceneKind, [string, string]> = {
   snow: ['#A9BDD1', '#CBD8E5'],
   storm: ['#3A3350', '#1F1B2E'],
 };
-const NIGHT: Record<SceneKind, [string, string]> = {
+const NIGHT: Record<SceneKind, string[]> = {
   clear: ['#0B1A33', '#1E3358'],
-  partly: ['#14233A', '#28395A'],
+  partly: ['#1A2638', '#2E3A4E'],
   cloudy: ['#1E2733', '#323D4A'],
   fog: ['#222A33', '#363F49'],
   drizzle: ['#18242F', '#2B3B4A'],
@@ -252,8 +260,8 @@ const NIGHT: Record<SceneKind, [string, string]> = {
 
 export function skyFor(w: Pick<Weather, 'code' | 'isDay'>): Sky {
   const { kind, heavy } = sceneFor(w.code);
-  const [top, bottom] = (w.isDay ? DAY : NIGHT)[kind];
-  return { base: top, gradient: `linear-gradient(to bottom, ${top}, ${bottom})`, kind, heavy, isDay: w.isDay };
+  const stops = (w.isDay ? DAY : NIGHT)[kind];
+  return { base: stops[0], gradient: `linear-gradient(to bottom, ${stops.join(', ')})`, kind, heavy, isDay: w.isDay };
 }
 
 /** Ayarlarda "görünümleri dene" için örnek havalar. */

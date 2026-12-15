@@ -74,6 +74,8 @@ class WeatherSceneView(context: Context, appContext: AppContext) : ExpoView(cont
     private var drift = 0f
     private var built = false
     private var moonPath = Path()
+    /** Parçalı bulutlu: güneşin / ayın önündeki büyük bulut. */
+    private var frontCloud: Path? = null
 
     private var motionCheckedAt = 0L
     private var motion = true
@@ -121,14 +123,22 @@ class WeatherSceneView(context: Context, appContext: AppContext) : ExpoView(cont
         fun rd() = rnd.nextDouble()
         val top = topInset * dp
 
-        val starCount = if (isDay) 0 else when (kind) { "clear" -> 50; "partly" -> 30; else -> 0 }
+        val starCount = if (isDay) 0 else when (kind) { "clear" -> 50; "partly" -> 20; else -> 0 }
         stars = List(starCount) {
             Star(r() * w, 8 * dp + r() * h * 0.7f, (0.75f + r() * 1.25f) * dp, 1.0 / (3 + rd() * 4), rd(), 0.25f + r() * 0.3f)
         }
 
-        val cloudCount = when (kind) { "partly" -> 3; "cloudy" -> 6; "drizzle" -> 4; "rain" -> 5; "snow" -> 3; "storm" -> 6; else -> 0 }
+        val cloudCount = when (kind) {
+            "clear" -> if (heavy > 0f) 1 else 0 // az bulutlu: tek küçük bulut
+            "partly" -> 4; "cloudy" -> 6; "drizzle" -> 4; "rain" -> 5; "snow" -> 3; "storm" -> 6
+            else -> 0
+        }
         clouds = List(cloudCount) { i ->
-            val cw = (130 + r() * 120) * dp
+            val cw = when (kind) {
+                "clear" -> 110 * dp
+                "partly" -> (150 + r() * 130) * dp
+                else -> (130 + r() * 120) * dp
+            }
             Cloud(cloudPath(cw), cw, top + i.toFloat() / cloudCount * h * 0.55f + r() * 40 * dp, 1.0 / (60 + rd() * 60), (i + rd() * 0.6) / cloudCount)
         }
 
@@ -152,6 +162,7 @@ class WeatherSceneView(context: Context, appContext: AppContext) : ExpoView(cont
                 1.0 / (2.4 + rd() * 1.6), rd(), (8 + r() * 16) * dp,
             )
         }
+        frontCloud = if (kind == "partly") cloudPath(170 * dp) else null
         val r = 38 * dp
         val cx = w - 64 * dp
         val cy = (topInset + 250) * dp
@@ -224,7 +235,16 @@ class WeatherSceneView(context: Context, appContext: AppContext) : ExpoView(cont
         }
 
         if (kind == "clear" || kind == "partly") {
-            if (isDay) drawSun(canvas, orbX, orbY, t) else drawMoon(canvas, orbX, orbY)
+            if (isDay) drawSun(canvas, orbX, orbY, t, partly = kind == "partly") else drawMoon(canvas, orbX, orbY)
+        }
+        // Parçalı bulutlu: güneş / ay büyük bir bulutun arkasında yarı saklı, bulut hafifçe salınır.
+        frontCloud?.let { path ->
+            val sway = sin(2 * PI * t / 10).toFloat() * 8 * dp
+            fill.color = if (isDay) Color.argb(245, 255, 255, 255) else Color.argb(235, 0x46, 0x56, 0x6C)
+            canvas.save()
+            canvas.translate(orbX - 125 * dp + sway, orbY - 15 * dp)
+            canvas.drawPath(path, fill)
+            canvas.restore()
         }
 
         // Sis
@@ -293,16 +313,27 @@ class WeatherSceneView(context: Context, appContext: AppContext) : ExpoView(cont
         }
     }
 
-    private fun drawSun(canvas: Canvas, cx: Float, cy: Float, t: Double) {
-        val size = 84 * dp
-        val pulse = 1f + 0.06f * (1f - cos(2 * PI * t / 6).toFloat())
-        fill.color = Color.argb(77, 255, 236, 150)
-        canvas.drawCircle(cx, cy, size * 1.3f * pulse, fill)
-        fill.color = Color.argb(102, 255, 224, 110)
-        canvas.drawCircle(cx, cy, size * 0.875f, fill)
+    /**
+     * Güneşli: büyük, parlak, ışıltısı nabız gibi atan güneş. Parçalı bulutlu: daha küçük ve soluk
+     * (önündeki bulutla birlikte çizilir).
+     */
+    private fun drawSun(canvas: Canvas, cx: Float, cy: Float, t: Double, partly: Boolean) {
+        val size = (if (partly) 70 else 96) * dp
+        if (partly) {
+            fill.color = Color.argb(45, 255, 236, 150)
+            canvas.drawCircle(cx, cy, size * 1.2f, fill)
+        } else {
+            val pulse = 1f + 0.07f * (1f - cos(2 * PI * t / 6).toFloat())
+            fill.color = Color.argb(40, 255, 240, 170)
+            canvas.drawCircle(cx, cy, size * 1.9f * pulse, fill)
+            fill.color = Color.argb(90, 255, 236, 150)
+            canvas.drawCircle(cx, cy, size * 1.35f * pulse, fill)
+            fill.color = Color.argb(115, 255, 224, 110)
+            canvas.drawCircle(cx, cy, size * 0.9f, fill)
+        }
 
-        line.color = 0xFFFFC93C.toInt()
-        line.strokeWidth = 8 * dp
+        line.color = if (partly) Color.argb(190, 255, 201, 60) else 0xFFFFC93C.toInt()
+        line.strokeWidth = (if (partly) 6 else 8) * dp
         val turn = Math.toRadians(t % 360)
         val inner = size * 0.66f + 4 * dp
         val outer = size * 1.06f - 4 * dp
