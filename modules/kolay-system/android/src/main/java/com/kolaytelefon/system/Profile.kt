@@ -122,8 +122,6 @@ data class Profile(
     val screenTimeoutMs: Int = 5 * 60_000,
     val portraitLockOn: Boolean = true,
     val hapticOn: Boolean = true,
-    /** Kolay mod açıkken bildirim / hızlı ayarlar menüsü açılmasın ([StatusBarLockService]). */
-    val statusBarLockOn: Boolean = false,
     // Ses
     val ringVolumeOn: Boolean = true,
     val ringVolumePercent: Int = 100,
@@ -161,7 +159,6 @@ data class Profile(
         put("screenTimeoutMs", screenTimeoutMs)
         put("portraitLockOn", portraitLockOn)
         put("hapticOn", hapticOn)
-        put("statusBarLockOn", statusBarLockOn)
         put("ringVolumeOn", ringVolumeOn)
         put("ringVolumePercent", ringVolumePercent)
         put("callVolumeOn", callVolumeOn)
@@ -203,7 +200,6 @@ data class Profile(
                 screenTimeoutMs = o.optInt("screenTimeoutMs", d.screenTimeoutMs).coerceIn(15_000, 30 * 60_000),
                 portraitLockOn = o.optBoolean("portraitLockOn", d.portraitLockOn),
                 hapticOn = o.optBoolean("hapticOn", d.hapticOn),
-                statusBarLockOn = o.optBoolean("statusBarLockOn", d.statusBarLockOn),
                 ringVolumeOn = o.optBoolean("ringVolumeOn", d.ringVolumeOn),
                 ringVolumePercent = o.optInt("ringVolumePercent", d.ringVolumePercent).coerceIn(10, 100),
                 callVolumeOn = o.optBoolean("callVolumeOn", d.callVolumeOn),

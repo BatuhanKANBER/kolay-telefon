@@ -127,8 +127,8 @@ export function SettingsScreen() {
           </View>
         ) : null}
 
-        <PermissionsSection status={status} simpleHomeOn={profile.simpleHomeOn} statusBarLockOn={profile.statusBarLockOn} />
-        <DisplaySection p={profile} status={status} update={update} />
+        <PermissionsSection status={status} simpleHomeOn={profile.simpleHomeOn} />
+        <DisplaySection p={profile} update={update} />
         <SoundSection p={profile} update={update} />
         <RemindersSection p={profile} status={status} update={update} />
         <HomeSection
@@ -215,7 +215,7 @@ function ActivationCard(props: { active: boolean; onActivate: () => void; onDeac
   );
 }
 
-function PermissionsSection({ status, simpleHomeOn, statusBarLockOn }: { status: Status; simpleHomeOn: boolean; statusBarLockOn: boolean }) {
+function PermissionsSection({ status, simpleHomeOn }: { status: Status; simpleHomeOn: boolean }) {
   const requestCall = async () => {
     await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CALL_PHONE);
     refresh();
@@ -238,15 +238,6 @@ function PermissionsSection({ status, simpleHomeOn, statusBarLockOn }: { status:
           subtitle="Ana ekrandaki kişilere tek dokunuşla arama için. Verilmezse numara tuşlanmış olarak açılır."
           granted={status.callPhone}
           onGrant={requestCall}
-        />
-      ) : null}
-      {statusBarLockOn ? (
-        <PermissionRow
-          icon="lock"
-          title="Üst menü kilidi (erişilebilirlik)"
-          subtitle="Erişilebilirlik ayarlarında “Kolay Telefon – Üst menü kilidi”ni açın."
-          granted={status.statusBarLock}
-          onGrant={() => KolaySystem.openStatusBarLockSettings()}
         />
       ) : null}
       <PermissionRow
@@ -281,7 +272,7 @@ function PermissionRow(props: { icon: IconName; title: string; subtitle: string;
 // Ekran ve ses
 // ---------------------------------------------------------------------------------------------
 
-function DisplaySection({ p, status, update }: { p: Profile; status: Status; update: Update }) {
+function DisplaySection({ p, update }: { p: Profile; update: Update }) {
   const nearestScale = FONT_SCALES.reduce((a, b) => (Math.abs(b.value - p.fontScale) < Math.abs(a.value - p.fontScale) ? b : a));
   return (
     <Section title="Ekran">
@@ -338,48 +329,7 @@ function DisplaySection({ p, status, update }: { p: Profile; status: Status; upd
         value={p.hapticOn}
         onChange={(on) => update((x) => ({ ...x, hapticOn: on }))}
       />
-      <Divider />
-      <ToggleRow
-        icon="lock"
-        title="Üst menüyü kilitle"
-        subtitle="Ekranın üstünden aşağı çekilen bildirim ve hızlı ayarlar menüsü açılmaz. Wi-Fi, uçak modu gibi ayarlar yanlışlıkla değişmez."
-        value={p.statusBarLockOn}
-        onChange={(on) => update((x) => ({ ...x, statusBarLockOn: on }))}
-      >
-        {status.statusBarLock ? (
-          <Hint>
-            Hazır. Kolay mod açıkken menü açılmaz. Menüyü kullanmanız gerekirse bu anahtarı kapatın. Telefon kilitliyken (kilit
-            ekranında) kilit çalışmaz; böylece telefon her zaman açılabilir.
-          </Hint>
-        ) : (
-          <StatusBarLockSetup />
-        )}
-      </ToggleRow>
     </Section>
-  );
-}
-
-/** Erişilebilirlik hizmetini açma adımları. */
-function StatusBarLockSetup() {
-  const restricted = Platform.OS === 'android' && Number(Platform.Version) >= 33;
-  return (
-    <View style={[styles.notice, { backgroundColor: colors.redContainer }]}>
-      <Txt style={styles.body}>
-        Android bu menüyü yalnızca bir erişilebilirlik hizmetiyle kapattırır. Bir kez açmanız yeterli:{'\n'}
-        1. Aşağıdaki <Txt style={{ fontWeight: 'bold' }}>Erişilebilirlik</Txt> düğmesine dokunun.{'\n'}
-        2. “Kolay Telefon – Üst menü kilidi”ni bulup açın, onaylayın.
-      </Txt>
-      {restricted ? (
-        <Hint>
-          {'Anahtar gri ve “Kısıtlanmış ayar” yazıyorsa: “Uygulama bilgisi”ne dokunun, sağ üstteki ⋮ menüsünden ' +
-            '“Kısıtlanmış ayarlara izin ver”i seçin ve tekrar deneyin.'}
-        </Hint>
-      ) : null}
-      <Wrap>
-        <Button kind="tonal" icon="accessibility" title="Erişilebilirlik" onPress={() => KolaySystem.openStatusBarLockSettings()} />
-        {restricted ? <Button kind="outline" icon="info" title="Uygulama bilgisi" onPress={() => KolaySystem.openAppInfo()} /> : null}
-      </Wrap>
-    </View>
   );
 }
 

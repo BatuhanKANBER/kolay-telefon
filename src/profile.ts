@@ -31,8 +31,6 @@ export type Profile = {
   screenTimeoutMs: number;
   portraitLockOn: boolean;
   hapticOn: boolean;
-  /** Kolay mod açıkken bildirim / hızlı ayarlar menüsü açılmasın (erişilebilirlik izni gerekir). */
-  statusBarLockOn: boolean;
   // Ses
   ringVolumeOn: boolean;
   ringVolumePercent: number;

@@ -98,7 +98,6 @@ class KolaySystemModule : Module() {
                 "notifications" to Reminders.canPostNotifications(ctx),
                 "fullScreenAlarms" to Reminders.canUseFullScreen(ctx),
                 "exactAlarms" to Reminders.canScheduleExact(ctx),
-                "statusBarLock" to StatusBarLockService.isEnabled(ctx),
             )
         }
 
@@ -149,20 +148,6 @@ class KolaySystemModule : Module() {
                 add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
             }
             ctx.startFirst(intents)
-        }
-
-        /**
-         * "Üst menüyü kilitle" için Erişilebilirlik ayarları. (Hizmetin kendi sayfasını açan ekran
-         * yalnızca sistem uygulamalarına açık; bu yüzden genel liste açılır.)
-         */
-        Function("openStatusBarLockSettings") {
-            context.startFirst(listOf(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-        }
-
-        /** Uygulama bilgisi sayfası (Android 13+: "Kısıtlanmış ayarlara izin ver" buradadır). */
-        Function("openAppInfo") {
-            val ctx = context
-            ctx.startFirst(listOf(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))))
         }
 
         /** Hatırlatıcıyı hemen çaldırır ("Dene" düğmesi). */
