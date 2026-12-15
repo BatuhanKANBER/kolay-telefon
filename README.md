@@ -35,8 +35,8 @@ telefon, Kolay Telefon'u açmadan önceki haline **aynen** döner.
       <b>1.</b> Kolay Telefon'u kuracağınız telefonun <b>kamerasını</b> açıp soldaki QR koda tutun.<br>
       <b>2.</b> Çıkan bağlantıya dokunun; uygulama dosyası (APK) iner.<br><br>
       QR okutamıyor musunuz? Bağlantıyı telefonda açın:<br>
-      👉 <a href="https://expo.dev/artifacts/eas/oCHfR6LR_eGEJ7ES3DA791Pl4UW71oTBALGwOcoSnmQ.apk"><b>Kolay Telefon APK'sını indir</b></a> (sürüm 0.4.0, ~65 MB)<br>
-      <sub>Derleme sayfası: <a href="https://expo.dev/accounts/batuhankanber/projects/kolay-telefon/builds/750d8093-83dc-4189-9e18-aeb47253c093">expo.dev üzerinde</a></sub>
+      👉 <a href="https://expo.dev/artifacts/eas/hRGcvFdzVxkZcrXwTAe6xz5LHZWj7gZcfjg3r2j3CLA.apk"><b>Kolay Telefon APK'sını indir</b></a> (sürüm 0.4.2, ~14 MB)<br>
+      <sub>Derleme sayfası: <a href="https://expo.dev/accounts/batuhankanber/projects/kolay-telefon/builds/a3630787-15d6-48c2-8d5e-3669180be832">expo.dev üzerinde</a></sub>
     </td>
   </tr>
 </table>
@@ -46,8 +46,11 @@ telefon, Kolay Telefon'u açmadan önceki haline **aynen** döner.
 > - İndirme bağlantısı **29 Aralık 2026'ya kadar** geçerlidir. Sonrasında yeni bir derleme
 >   gerekir (sayfanın en altındaki **Geliştiriciler için** bölümüne bakın).
 > - Uygulama Play Store'da değildir, bu yüzden kurulumda telefon bir kez izin ister. Bu normaldir.
-> - **Önceki bir sürümden (0.2.0 / 0.3.0) güncelliyorsanız** yeni APK'yı doğrudan kurun; ayarlarınız
+> - **Önceki bir sürümden (0.2.0 – 0.4.1) güncelliyorsanız** yeni APK'yı doğrudan kurun; ayarlarınız
 >   ve Kolay mod olduğu gibi kalır.
+
+**0.4.2'de yeni:** uygulama dosyası ~65 MB'tan ~14 MB'a küçüldü (uygulama aynı biçimde çalışır).
+Güneşli ve parçalı bulutlu havada ana ekran artık birbirinden farklı görünür.
 
 **0.4.0'da yeni:** ana ekranda hava durumu, isteğe bağlı havaya göre hareketli arka plan (güneş,
 bulut, yağmur damlası, kar tanesi, ay ve yıldızlar) ve kişi düğmesinde *isim / fotoğraf / ikisi birden*
