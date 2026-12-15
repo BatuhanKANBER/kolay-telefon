@@ -2,6 +2,7 @@
   "expo": {
     "name": "Kolay Telefon",
     "slug": "kolay-telefon",
+    "owner": "batuhankanber",
     "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -33,6 +34,11 @@
           "style": "dark"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "11b0d6e2-cd3b-46e2-895e-ab506f0c4843"
+      }
+    }
   }
 }
