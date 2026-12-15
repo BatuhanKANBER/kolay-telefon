@@ -1,12 +1,19 @@
-import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import type { ComponentProps, ReactNode } from 'react';
+import createIconSet from '@expo/vector-icons/createIconSet';
+import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { isDarkColor } from '../profile';
 import { colors } from '../theme';
+import glyphs from './iconGlyphs.json';
 import { Txt } from './Txt';
 
-export type IconName = ComponentProps<typeof MaterialIcons>['name'];
+/**
+ * Material Icons, yalnızca uygulamanın kullandığı simgelerle (scripts/subset-icons.py üretir).
+ * Listede olmayan bir ad tür hatası verir: betiği yeniden çalıştırın.
+ */
+const MaterialIcons = createIconSet(glyphs, 'kolay-icons', require('../../assets/fonts/KolayIcons.ttf'));
+
+export type IconName = keyof typeof glyphs;
 
 export function Icon({ name, size = 24, color = colors.primary }: { name: IconName; size?: number; color?: string }) {
   return <MaterialIcons name={name} size={size} color={color} />;

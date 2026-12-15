@@ -420,7 +420,9 @@ modules/kolay-system/     Yerel Expo modülü (Kotlin): JS'in yapamadığı her 
     ├── WeatherSceneView.kt    Ana ekranın hareketli hava sahnesi (tek Canvas görünümü)
     ├── HomeHelper.kt, Actions.kt, Profile.kt
 plugins/
-└── withKolayConfigChanges.js  MainActivity yazı boyutu değişince yeniden oluşturulmasın (beyaz ekran olmasın)
+├── withKolayConfigChanges.js  MainActivity yazı boyutu değişince yeniden oluşturulmasın (beyaz ekran olmasın)
+└── withKolaySize.js           APK boyutu: yalnızca ARM, sıkıştırılmış kitaplıklar, R8 + kaynak ayıklama
+scripts/subset-icons.py   Yalnızca kullanılan simgeleri içeren yazı tipi (assets/fonts/KolayIcons.ttf)
 docs/images/              README ekran görüntüleri ve indirme QR kodu
 ```
 
@@ -469,6 +471,14 @@ npx expo start --dev-client
 
 npx tsc --noEmit   # tip kontrolü
 ```
+
+Simgeler, Material Icons'tan yalnızca kullanılanları içeren küçük bir yazı tipinden gelir
+(`assets/fonts/KolayIcons.ttf`, ~7 KB; tam yazı tipi ~350 KB). Yeni bir simge adı kullanınca
+tip kontrolü `IconName` hatası verir; yazı tipini yeniden üretin:
+
+```bash
+python3 scripts/subset-icons.py   # gerekirse önce: pip install fonttools
+```
 </details>
 
 <details>
@@ -508,8 +518,9 @@ cd android && ./gradlew assembleRelease
 ```
 
 Yerel release derlemesi geliştirme anahtarıyla imzalanır; kişisel kullanım için yeterlidir.
-APK tüm işlemci türlerini içerdiği için ~65 MB'tır; yalnızca güncel telefonlar için
-`./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a` ile küçültülebilir.
+APK yalnızca ARM telefonlar (armeabi-v7a, arm64-v8a) içindir; `plugins/withKolaySize.js` x86
+kitaplıklarını çıkarır. Intel Mac'teki x86_64 bir öykünücüye kurmak için
+`./gradlew assembleRelease -PreactNativeArchitectures=x86_64` ile derleyin.
 </details>
 
 İlk sürüm (saf Kotlin / Jetpack Compose) git geçmişinde: `ce41b89`.

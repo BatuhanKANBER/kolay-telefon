@@ -3,7 +3,7 @@
     "name": "Kolay Telefon",
     "slug": "kolay-telefon",
     "owner": "batuhankanber",
-    "version": "0.4.0",
+    "version": "0.4.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,7 +12,7 @@
     ],
     "android": {
       "package": "com.kolaytelefon",
-      "versionCode": 4,
+      "versionCode": 6,
       "adaptiveIcon": {
         "backgroundColor": "#1B7F3B",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -34,7 +34,8 @@
           "style": "dark"
         }
       ],
-      "./plugins/withKolayConfigChanges"
+      "./plugins/withKolayConfigChanges",
+      "./plugins/withKolaySize"
     ],
     "extra": {
       "eas": {
