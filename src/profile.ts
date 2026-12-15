@@ -1,6 +1,10 @@
 /** Kolay mod ayarları. Alan adları Kotlin tarafındaki Profile ile birebir aynı olmalı. */
 
-export type QuickContact = { name: string; number: string };
+/** photo: uygulamanın klasörüne kopyalanmış fotoğrafın "file://" adresi. */
+export type QuickContact = { name: string; number: string; photo?: string | null };
+
+/** Hızlı arama kişilerinin ana ekrandaki görünümü: isimli liste ya da yalnızca fotoğraflı ızgara. */
+export type ContactLayout = 'LIST' | 'GRID2' | 'GRID3' | 'GRID4';
 
 export type HomeTile = 'PHONE' | 'MESSAGES' | 'CAMERA' | 'GALLERY' | 'CONTACTS';
 
@@ -23,9 +27,11 @@ export type Profile = {
   mediaVolumePercent: number;
   // Basit ana ekran
   simpleHomeOn: boolean;
+  sosButtonOn: boolean;
   homeTiles: HomeTile[];
   apps: string[];
   contacts: QuickContact[];
+  contactLayout: ContactLayout;
   emergencyContact: QuickContact | null;
   settingsPin: string;
 };
@@ -36,6 +42,13 @@ export const HOME_TILES: { key: HomeTile; label: string }[] = [
   { key: 'CAMERA', label: 'Kamera' },
   { key: 'GALLERY', label: 'Fotoğraflar' },
   { key: 'CONTACTS', label: 'Rehber' },
+];
+
+export const CONTACT_LAYOUTS: { value: ContactLayout; label: string; columns: number }[] = [
+  { value: 'LIST', label: 'Liste', columns: 1 },
+  { value: 'GRID2', label: "Izgara 2'li", columns: 2 },
+  { value: 'GRID3', label: "Izgara 3'lü", columns: 3 },
+  { value: 'GRID4', label: "Izgara 4'lü", columns: 4 },
 ];
 
 export const FONT_SCALES: { value: number; label: string }[] = [

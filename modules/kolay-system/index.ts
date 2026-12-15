@@ -23,7 +23,7 @@ export type Status = {
   defaultHomePackage: string | null;
 };
 
-export type PickedContact = { name: string; number: string };
+export type PickedContact = { name: string; number: string; photo: string | null };
 export type AppEntry = { pkg: string; label: string };
 export type Battery = { percent: number; charging: boolean };
 
@@ -49,6 +49,8 @@ type KolaySystemModule = {
   listApps(): Promise<AppEntry[]>;
   getAppIcon(pkg: string, sizePx: number): Promise<string | null>;
   pickContact(): Promise<PickedContact | null>;
+  /** Galeriden fotoğraf seçtirir; uygulamaya kopyalanmış "file://" adresini döndürür. İptalde null. */
+  pickPhoto(): Promise<string | null>;
 };
 
 export default requireNativeModule<KolaySystemModule>('KolaySystem');

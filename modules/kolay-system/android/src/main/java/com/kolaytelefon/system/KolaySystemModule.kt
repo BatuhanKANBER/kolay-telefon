@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.provider.ContactsContract
+import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Base64
 import android.util.Log
@@ -20,6 +21,7 @@ import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.ByteArrayOutputStream
+import kotlin.concurrent.thread
 
 /**
  * JS ile telefon sistemi arasındaki köprü. Ayar uygulama / geri yükleme mantığının tamamı
@@ -31,6 +33,7 @@ class KolaySystemModule : Module() {
         get() = appContext.reactContext?.applicationContext ?: throw Exceptions.ReactContextLost()
 
     private var pendingContactPick: Promise? = null
+    private var pendingPhotoPick: Promise? = null
 
     override fun definition() = ModuleDefinition {
         Name("KolaySystem")
@@ -43,8 +46,10 @@ class KolaySystemModule : Module() {
 
         /** Profili kaydeder. Kolay mod açıksa değişen ayarlar anında telefona uygulanır. */
         Function("updateProfile") { json: String ->
-            val (old, new) = ProfileStore.get(context).replace(Profile.fromJson(json))
-            ActivationManager.get(context).onProfileChanged(old, new).toMap()
+            val ctx = context
+            val (old, new) = ProfileStore.get(ctx).replace(Profile.fromJson(json))
+            ContactPhotos.prune(ctx, new)
+            ActivationManager.get(ctx).onProfileChanged(old, new).toMap()
         }
 
         Function("activate") {
@@ -186,12 +191,65 @@ class KolaySystemModule : Module() {
             }
         }
 
+        // ----------------------------------------------------------------- Kişi fotoğrafı
+
+        /**
+         * Galeriden bir fotoğraf seçtirir ve uygulamanın klasörüne kopyalar ([ContactPhotos]).
+         * Sistem seçicisi kullanıldığı için depolama izni gerekmez. İptal edilirse null döner.
+         */
+        AsyncFunction("pickPhoto") { promise: Promise ->
+            val activity = appContext.currentActivity
+            if (activity == null) {
+                promise.reject("NO_ACTIVITY", "Ekran hazır değil", null)
+                return@AsyncFunction
+            }
+            pendingPhotoPick?.resolve(null)
+            pendingPhotoPick = promise
+            val pickers = buildList {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    add(Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*"))
+                }
+                add(Intent(Intent.ACTION_GET_CONTENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE))
+            }
+            activity.runOnUiThread {
+                val started = pickers.any { intent ->
+                    try {
+                        activity.startActivityForResult(intent, REQ_PICK_PHOTO)
+                        true
+                    } catch (_: ActivityNotFoundException) {
+                        false
+                    }
+                }
+                if (!started) {
+                    pendingPhotoPick = null
+                    promise.reject("NO_PHOTO_PICKER", "Fotoğraf seçici bulunamadı", null)
+                }
+            }
+        }
+
         OnActivityResult { _, payload ->
-            if (payload.requestCode != REQ_PICK_CONTACT) return@OnActivityResult
-            val promise = pendingContactPick ?: return@OnActivityResult
-            pendingContactPick = null
             val uri = if (payload.resultCode == Activity.RESULT_OK) payload.data?.data else null
-            promise.resolve(uri?.let { readPickedContact(it) }?.toMap())
+            when (payload.requestCode) {
+                REQ_PICK_CONTACT -> {
+                    val promise = pendingContactPick ?: return@OnActivityResult
+                    pendingContactPick = null
+                    promise.resolve(uri?.let { readPickedContact(it) }?.toMap())
+                }
+                REQ_PICK_PHOTO -> {
+                    val promise = pendingPhotoPick ?: return@OnActivityResult
+                    pendingPhotoPick = null
+                    if (uri == null) {
+                        promise.resolve(null)
+                        return@OnActivityResult
+                    }
+                    val ctx = context
+                    thread(name = "kolay-photo") {
+                        val photo = ContactPhotos.import(ctx, uri)
+                        if (photo != null) promise.resolve(photo)
+                        else promise.reject("PHOTO_UNREADABLE", "Fotoğraf okunamadı", null)
+                    }
+                }
+            }
         }
     }
 
@@ -216,5 +274,6 @@ class KolaySystemModule : Module() {
         const val TAG = "KolayTelefon"
         const val REQ_PICK_CONTACT = 0x4B01
         const val REQ_HOME_ROLE = 0x4B02
+        const val REQ_PICK_PHOTO = 0x4B03
     }
 }

@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, Switch, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors } from '../theme';
 import { Txt } from './Txt';
@@ -143,7 +143,21 @@ export function Hint({ children }: { children: string }) {
   return <Txt style={styles.hint}>{children}</Txt>;
 }
 
-export function Initial({ name, color = colors.primary, size = 36 }: { name: string; color?: string; size?: number }) {
+/** Kişi simgesi: fotoğrafı varsa fotoğraf, yoksa adının baş harfi. */
+export function Initial({
+  name,
+  photo,
+  color = colors.primary,
+  size = 36,
+}: {
+  name: string;
+  photo?: string | null;
+  color?: string;
+  size?: number;
+}) {
+  if (photo) {
+    return <Image source={{ uri: photo }} style={{ width: size, height: size, borderRadius: size / 2 }} />;
+  }
   return (
     <View style={[styles.initial, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
       <Txt style={{ color: colors.white, fontWeight: 'bold', fontSize: size * 0.45 }}>{initialOf(name)}</Txt>

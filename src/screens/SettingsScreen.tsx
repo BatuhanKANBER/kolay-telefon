@@ -21,7 +21,7 @@ import {
   Wrap,
   type IconName,
 } from '../components/ui';
-import { FONT_SCALES, HOME_TILES, TIMEOUTS, percent, type Profile, type QuickContact } from '../profile';
+import { CONTACT_LAYOUTS, FONT_SCALES, HOME_TILES, TIMEOUTS, percent, type Profile, type QuickContact } from '../profile';
 import { activate, deactivate, refresh, updateProfile, useKolay } from '../store';
 import { colors } from '../theme';
 import { HomeScreen } from './HomeScreen';
@@ -405,11 +405,10 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
         <SubTitle>Hızlı arama kişileri</SubTitle>
         {p.contacts.length === 0 ? <Hint>Ana ekranda büyük düğme olarak görünür; tek dokunuşla arar.</Hint> : null}
         {p.contacts.map((c, i) => (
-          <ItemRow
+          <ContactRow
             key={`${c.number}-${i}`}
-            leading={<Initial name={c.name} />}
-            title={c.name}
-            subtitle={c.number}
+            contact={c}
+            onChange={(nc) => update((x) => ({ ...x, contacts: x.contacts.map((y, j) => (j === i ? nc : y)) }))}
             onRemove={() => update((x) => ({ ...x, contacts: x.contacts.filter((_, j) => j !== i) }))}
           />
         ))}
@@ -418,21 +417,44 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
           <Button kind="outline" icon="add" title="Elle ekle" onPress={() => setManual('quick')} />
         </Wrap>
 
-        <SubTitle>Acil durum kişisi</SubTitle>
-        {p.emergencyContact ? (
-          <ItemRow
-            leading={<Initial name={p.emergencyContact.name} color={colors.red} />}
-            title={p.emergencyContact.name}
-            subtitle={p.emergencyContact.number}
-            onRemove={() => update((x) => ({ ...x, emergencyContact: null }))}
-          />
-        ) : (
-          <Hint>Seçilmedi: ACİL YARDIM düğmesi 112'yi arar.</Hint>
-        )}
-        <Wrap>
-          <Button kind="outline" icon="contacts" title="Rehberden seç" onPress={() => pick('emergency')} />
-          <Button kind="outline" icon="edit" title="Elle gir" onPress={() => setManual('emergency')} />
-        </Wrap>
+        <SubTitle>Kişilerin görünümü</SubTitle>
+        <Chips
+          options={CONTACT_LAYOUTS}
+          selected={(v) => v === p.contactLayout}
+          onSelect={(v) => update((x) => ({ ...x, contactLayout: v }))}
+        />
+        <Hint>
+          {p.contactLayout === 'LIST'
+            ? 'Her kişi adıyla birlikte geniş bir düğme olarak görünür.'
+            : 'Izgarada yalnızca fotoğraflar görünür. Fotoğraf eklemek için kişinin yanındaki fotoğraf düğmesine dokunun; fotoğrafı olmayan kişinin baş harfi gösterilir.'}
+        </Hint>
+
+        <ToggleRow
+          icon="warning"
+          title="ACİL YARDIM düğmesi"
+          subtitle="Ana ekranın üstünde büyük kırmızı düğme. Basınca önce onay sorar."
+          value={p.sosButtonOn}
+          onChange={(on) => update((x) => ({ ...x, sosButtonOn: on }))}
+        />
+        {p.sosButtonOn ? (
+          <>
+            <SubTitle>Acil durum kişisi</SubTitle>
+            {p.emergencyContact ? (
+              <ItemRow
+                leading={<Initial name={p.emergencyContact.name} color={colors.red} />}
+                title={p.emergencyContact.name}
+                subtitle={p.emergencyContact.number}
+                onRemove={() => update((x) => ({ ...x, emergencyContact: null }))}
+              />
+            ) : (
+              <Hint>Seçilmedi: ACİL YARDIM düğmesi 112'yi arar.</Hint>
+            )}
+            <Wrap>
+              <Button kind="outline" icon="contacts" title="Rehberden seç" onPress={() => pick('emergency')} />
+              <Button kind="outline" icon="edit" title="Elle gir" onPress={() => setManual('emergency')} />
+            </Wrap>
+          </>
+        ) : null}
 
         <SubTitle>Ayarlar şifresi</SubTitle>
         <Hint>
@@ -478,7 +500,47 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
   );
 }
 
-function ItemRow(props: { leading: ReactNode; title: string; subtitle?: string; onRemove: () => void }) {
+/** Hızlı arama kişisi: fotoğrafa (ya da fotoğraf düğmesine) dokununca galeriden fotoğraf seçilir. */
+function ContactRow(props: { contact: QuickContact; onChange: (c: QuickContact) => void; onRemove: () => void }) {
+  const c = props.contact;
+  const choosePhoto = async () => {
+    try {
+      const photo = await KolaySystem.pickPhoto();
+      if (photo) props.onChange({ ...c, photo });
+    } catch {
+      ToastAndroid.show('Fotoğraf seçilemedi.', ToastAndroid.LONG);
+    }
+  };
+  return (
+    <ItemRow
+      leading={
+        <Pressable onPress={choosePhoto} accessibilityRole="button" accessibilityLabel={`${c.name} için fotoğraf seç`}>
+          <Initial name={c.name} photo={c.photo} size={48} />
+        </Pressable>
+      }
+      title={c.name}
+      subtitle={c.number}
+      action={
+        c.photo ? (
+          <IconButton icon="hide-image" label={`${c.name} fotoğrafını kaldır`} onPress={() => props.onChange({ ...c, photo: null })} />
+        ) : (
+          <IconButton icon="add-a-photo" label={`${c.name} için fotoğraf ekle`} onPress={choosePhoto} color={colors.primary} />
+        )
+      }
+      onRemove={props.onRemove}
+    />
+  );
+}
+
+function IconButton(props: { icon: IconName; label: string; onPress: () => void; color?: string }) {
+  return (
+    <Pressable onPress={props.onPress} style={styles.remove} accessibilityRole="button" accessibilityLabel={props.label}>
+      <Icon name={props.icon} color={props.color ?? colors.textMuted} />
+    </Pressable>
+  );
+}
+
+function ItemRow(props: { leading: ReactNode; title: string; subtitle?: string; action?: ReactNode; onRemove: () => void }) {
   return (
     <View style={styles.item}>
       {props.leading}
@@ -486,6 +548,7 @@ function ItemRow(props: { leading: ReactNode; title: string; subtitle?: string; 
         <Txt style={styles.itemTitle}>{props.title}</Txt>
         {props.subtitle ? <Hint>{props.subtitle}</Hint> : null}
       </View>
+      {props.action}
       <Pressable onPress={props.onRemove} style={styles.remove} accessibilityRole="button" accessibilityLabel={`${props.title} kaldır`}>
         <Icon name="delete" color={colors.textMuted} />
       </Pressable>

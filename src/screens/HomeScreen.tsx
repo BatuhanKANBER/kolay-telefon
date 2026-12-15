@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, ToastAndroid, View } from 'react-native';
+import { AppState, Image, Pressable, ScrollView, StyleSheet, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import KolaySystem, { type Battery } from '../../modules/kolay-system';
@@ -7,7 +7,7 @@ import { AppIcon } from '../components/AppIcon';
 import { Dialog, DialogButton, PinEntryDialog } from '../components/Dialogs';
 import { MaxFontScale, Txt } from '../components/Txt';
 import { Icon, initialOf, type IconName } from '../components/ui';
-import { HOME_TILES, type HomeTile, type QuickContact } from '../profile';
+import { CONTACT_LAYOUTS, HOME_TILES, type HomeTile, type QuickContact } from '../profile';
 import { useKolay } from '../store';
 import { home } from '../theme';
 
@@ -27,9 +27,16 @@ type Tile = { key: string; label: string; onPress: () => void } & (
   | { kind: 'app'; pkg: string }
 );
 
+/** Diziyi n'li satırlara böler. */
+function chunk<T>(items: T[], n: number): T[][] {
+  const rows: T[][] = [];
+  for (let i = 0; i < items.length; i += n) rows.push(items.slice(i, i + n));
+  return rows;
+}
+
 /**
- * Yaşlı kullanıcının gördüğü ana ekran: büyük saat, ACİL düğmesi, hızlı arama kişileri ve
- * büyük uygulama düğmeleri.
+ * Yaşlı kullanıcının gördüğü ana ekran: büyük saat, (isteğe bağlı) ACİL düğmesi, hızlı arama
+ * kişileri (liste ya da fotoğraf ızgarası) ve büyük uygulama düğmeleri.
  */
 export function HomeScreen({ preview = false, onExitPreview }: { preview?: boolean; onExitPreview?: () => void }) {
   const { profile } = useKolay();
@@ -59,8 +66,8 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
     else KolaySystem.openSettings();
   };
 
-  const rows: Tile[][] = [];
-  for (let i = 0; i < tiles.length; i += 2) rows.push(tiles.slice(i, i + 2));
+  const rows = chunk(tiles, 2);
+  const columns = CONTACT_LAYOUTS.find((l) => l.value === profile.contactLayout)?.columns ?? 1;
 
   return (
     <MaxFontScale.Provider value={1.15}>
@@ -77,18 +84,36 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
 
           <Clock />
 
-          <Pressable
-            style={({ pressed }) => [styles.sos, pressed && styles.pressed]}
-            onPress={() => setAskSos(true)}
-            accessibilityRole="button"
-          >
-            <Icon name="warning" size={44} color="#fff" />
-            <Txt style={styles.sosText}>ACİL YARDIM</Txt>
-          </Pressable>
+          {profile.sosButtonOn ? (
+            <Pressable
+              style={({ pressed }) => [styles.sos, pressed && styles.pressed]}
+              onPress={() => setAskSos(true)}
+              accessibilityRole="button"
+            >
+              <Icon name="warning" size={44} color="#fff" />
+              <Txt style={styles.sosText}>ACİL YARDIM</Txt>
+            </Pressable>
+          ) : null}
 
-          {profile.contacts.map((c, i) => (
-            <ContactButton key={`${c.number}-${i}`} contact={c} onPress={() => KolaySystem.call(c.number)} />
-          ))}
+          {columns === 1
+            ? profile.contacts.map((c, i) => (
+                <ContactButton key={`${c.number}-${i}`} contact={c} onPress={() => KolaySystem.call(c.number)} />
+              ))
+            : chunk(profile.contacts, columns).map((row, r) => (
+                <View key={r} style={[styles.tileRow, { gap: GRID_GAP[columns] }]}>
+                  {row.map((c, i) => (
+                    <ContactPhoto
+                      key={`${c.number}-${i}`}
+                      contact={c}
+                      columns={columns}
+                      onPress={() => KolaySystem.call(c.number)}
+                    />
+                  ))}
+                  {Array.from({ length: columns - row.length }, (_, i) => (
+                    <View key={`empty-${i}`} style={{ flex: 1 }} />
+                  ))}
+                </View>
+              ))}
 
           {rows.map((row) => (
             <View key={row.map((t) => t.key).join()} style={styles.tileRow}>
@@ -243,9 +268,13 @@ function ContactButton({ contact, onPress }: { contact: QuickContact; onPress: (
       accessibilityRole="button"
       accessibilityLabel={`${contact.name} ara`}
     >
-      <View style={[styles.avatar, { backgroundColor: avatarColor(contact.name) }]}>
-        <Txt style={styles.avatarText}>{initialOf(contact.name)}</Txt>
-      </View>
+      {contact.photo ? (
+        <Image source={{ uri: contact.photo }} style={styles.avatar} />
+      ) : (
+        <View style={[styles.avatar, { backgroundColor: avatarColor(contact.name) }]}>
+          <Txt style={styles.avatarText}>{initialOf(contact.name)}</Txt>
+        </View>
+      )}
       <View style={{ flex: 1 }}>
         <Txt style={styles.contactName} numberOfLines={2}>
           {contact.name}
@@ -255,6 +284,33 @@ function ContactButton({ contact, onPress }: { contact: QuickContact; onPress: (
       <View style={styles.callCircle}>
         <Icon name="call" size={36} color="#fff" />
       </View>
+    </Pressable>
+  );
+}
+
+/** Izgara aralığı, köşe yuvarlaklığı ve (fotoğraf yoksa) baş harf boyutu; sütun sayısına göre. */
+const GRID_GAP: Record<number, number> = { 2: 14, 3: 12, 4: 10 };
+const GRID_RADIUS: Record<number, number> = { 2: 24, 3: 20, 4: 16 };
+const GRID_INITIAL: Record<number, number> = { 2: 80, 3: 56, 4: 40 };
+
+/** Izgaradaki kişi: yalnızca fotoğraf. Fotoğrafı yoksa renkli zemin üzerinde baş harf. */
+function ContactPhoto({ contact, columns, onPress }: { contact: QuickContact; columns: number; onPress: () => void }) {
+  return (
+    <Pressable
+      style={({ pressed }) => [
+        styles.photoTile,
+        { borderRadius: GRID_RADIUS[columns], backgroundColor: avatarColor(contact.name) },
+        pressed && styles.pressed,
+      ]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${contact.name} ara`}
+    >
+      {contact.photo ? (
+        <Image source={{ uri: contact.photo }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      ) : (
+        <Txt style={[styles.photoInitial, { fontSize: GRID_INITIAL[columns] }]}>{initialOf(contact.name)}</Txt>
+      )}
     </Pressable>
   );
 }
@@ -322,6 +378,8 @@ const styles = StyleSheet.create({
   contactHint: { fontSize: 18, color: home.subtle },
   callCircle: { width: 64, height: 64, borderRadius: 32, backgroundColor: home.green, alignItems: 'center', justifyContent: 'center' },
   tileRow: { flexDirection: 'row', gap: 14 },
+  photoTile: { flex: 1, aspectRatio: 1, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', elevation: 2 },
+  photoInitial: { fontWeight: 'bold', color: '#fff' },
   tile: { flex: 1, height: 150, borderRadius: 24, alignItems: 'center', justifyContent: 'center', padding: 10, gap: 8, elevation: 2 },
   appTile: { backgroundColor: home.card, borderWidth: 2, borderColor: home.border },
   tileText: { fontSize: 24, lineHeight: 27, fontWeight: 'bold', textAlign: 'center' },

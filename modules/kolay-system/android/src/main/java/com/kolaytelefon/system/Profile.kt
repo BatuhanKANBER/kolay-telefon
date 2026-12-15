@@ -4,22 +4,33 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Ana ekranda tek dokunuşla aranacak kişi. */
-data class QuickContact(val name: String, val number: String) {
+/**
+ * Ana ekranda tek dokunuşla aranacak kişi.
+ *
+ * [photo]: uygulamanın kendi klasörüne kopyalanmış fotoğrafın "file://" adresi ([ContactPhotos]).
+ */
+data class QuickContact(val name: String, val number: String, val photo: String? = null) {
 
-    fun toJson(): JSONObject = JSONObject().put("name", name).put("number", number)
+    fun toJson(): JSONObject = JSONObject().put("name", name).put("number", number).apply {
+        if (photo != null) put("photo", photo)
+    }
 
-    fun toMap(): Map<String, String> = mapOf("name" to name, "number" to number)
+    fun toMap(): Map<String, String?> = mapOf("name" to name, "number" to number, "photo" to photo)
 
     companion object {
         fun fromJson(o: JSONObject?): QuickContact? {
             if (o == null) return null
             val number = o.optString("number")
             if (number.isBlank()) return null
-            return QuickContact(o.optString("name").ifBlank { number }, number)
+            // optString, JSON null için "null" yazısını döndürür.
+            val photo = if (o.isNull("photo")) null else o.optString("photo").takeIf { it.startsWith("file://") }
+            return QuickContact(o.optString("name").ifBlank { number }, number, photo)
         }
     }
 }
+
+/** Hızlı arama kişilerinin ana ekrandaki görünümü. İsimler JS tarafıyla aynı olmalı. */
+enum class ContactLayout { LIST, GRID2, GRID3, GRID4 }
 
 /** Basit ana ekranda gösterilebilecek hazır düğmeler. İsimler JS tarafıyla aynı olmalı. */
 enum class HomeTile { PHONE, MESSAGES, CAMERA, GALLERY, CONTACTS }
@@ -49,9 +60,11 @@ data class Profile(
     val mediaVolumePercent: Int = 70,
     // Basit ana ekran
     val simpleHomeOn: Boolean = true,
+    val sosButtonOn: Boolean = true,
     val homeTiles: List<HomeTile> = listOf(HomeTile.PHONE, HomeTile.MESSAGES, HomeTile.CAMERA, HomeTile.GALLERY),
     val apps: List<String> = emptyList(),
     val contacts: List<QuickContact> = emptyList(),
+    val contactLayout: ContactLayout = ContactLayout.LIST,
     val emergencyContact: QuickContact? = null,
     val settingsPin: String = "",
 ) {
@@ -72,9 +85,11 @@ data class Profile(
         put("mediaVolumeOn", mediaVolumeOn)
         put("mediaVolumePercent", mediaVolumePercent)
         put("simpleHomeOn", simpleHomeOn)
+        put("sosButtonOn", sosButtonOn)
         put("homeTiles", JSONArray(homeTiles.map { it.name }))
         put("apps", JSONArray(apps))
         put("contacts", JSONArray(contacts.map { it.toJson() }))
+        put("contactLayout", contactLayout.name)
         put("emergencyContact", emergencyContact?.toJson() ?: JSONObject.NULL)
         put("settingsPin", settingsPin)
     }.toString()
@@ -101,6 +116,7 @@ data class Profile(
                 mediaVolumeOn = o.optBoolean("mediaVolumeOn", d.mediaVolumeOn),
                 mediaVolumePercent = o.optInt("mediaVolumePercent", d.mediaVolumePercent).coerceIn(10, 100),
                 simpleHomeOn = o.optBoolean("simpleHomeOn", d.simpleHomeOn),
+                sosButtonOn = o.optBoolean("sosButtonOn", d.sosButtonOn),
                 homeTiles = o.optJSONArray("homeTiles")?.strings()
                     ?.mapNotNull { name -> HomeTile.entries.firstOrNull { it.name == name } }
                     ?.distinct() ?: d.homeTiles,
@@ -108,6 +124,8 @@ data class Profile(
                 contacts = o.optJSONArray("contacts")?.let { arr ->
                     (0 until arr.length()).mapNotNull { QuickContact.fromJson(arr.optJSONObject(it)) }
                 } ?: d.contacts,
+                contactLayout = ContactLayout.entries.firstOrNull { it.name == o.optString("contactLayout") }
+                    ?: d.contactLayout,
                 emergencyContact = QuickContact.fromJson(o.optJSONObject("emergencyContact")),
                 settingsPin = o.optString("settingsPin", d.settingsPin),
             )
