@@ -3,9 +3,10 @@
 **Android telefonu annenize, babanıza ya da büyükannenize göre tek düğmeyle sadeleştirin.
 Tek düğmeyle de eski haline döndürün.**
 
-Büyük yazılar, büyük düğmeler, fotoğrafa dokunarak arama, isteğe bağlı kocaman bir **ACİL YARDIM**
-düğmesi ve alarm gibi çalan **ilaç hatırlatıcısı**. Telefonun kendi ayarları kaybolmaz: **KAPAT**'a
-bastığınızda telefon, Kolay Telefon'u açmadan önceki haline **aynen** döner.
+Büyük yazılar, büyük düğmeler, fotoğrafa dokunarak arama, ana ekranda **hava durumu** (isterseniz
+havaya göre değişen hareketli bir arka planla), isteğe bağlı kocaman bir **ACİL YARDIM** düğmesi ve
+alarm gibi çalan **ilaç hatırlatıcısı**. Telefonun kendi ayarları kaybolmaz: **KAPAT**'a bastığınızda
+telefon, Kolay Telefon'u açmadan önceki haline **aynen** döner.
 
 <table>
   <tr>
@@ -15,7 +16,7 @@ bastığınızda telefon, Kolay Telefon'u açmadan önceki haline **aynen** dön
   </tr>
   <tr>
     <td><img src="docs/images/ayarlar-kapali.png" width="250" alt="Kolay Telefon ayarlar ekranı"></td>
-    <td><img src="docs/images/ana-ekran-izgara.png" width="250" alt="Sade ana ekran: büyük saat, pil, ACİL YARDIM, fotoğraflı kişiler"></td>
+    <td><img src="docs/images/ana-ekran-hava.png" width="250" alt="Sade ana ekran: en üstte hava durumu, güneşli ve bulutlu gökyüzü, büyük saat, ACİL YARDIM, fotoğraflı kişiler"></td>
     <td><img src="docs/images/hatirlatma.png" width="250" alt="Hatırlatma ekranı: saat, Tansiyon ilacı, TAMAM ve 10 DAKİKA SONRA düğmeleri"></td>
   </tr>
 </table>
@@ -34,8 +35,8 @@ bastığınızda telefon, Kolay Telefon'u açmadan önceki haline **aynen** dön
       <b>1.</b> Kolay Telefon'u kuracağınız telefonun <b>kamerasını</b> açıp soldaki QR koda tutun.<br>
       <b>2.</b> Çıkan bağlantıya dokunun; uygulama dosyası (APK) iner.<br><br>
       QR okutamıyor musunuz? Bağlantıyı telefonda açın:<br>
-      👉 <a href="https://expo.dev/artifacts/eas/SvAcVtnUgDxY3lwtKFy6nBSJMpmjsZWaUcwmbU8Pc80.apk"><b>Kolay Telefon APK'sını indir</b></a> (sürüm 0.3.0, ~65 MB)<br>
-      <sub>Derleme sayfası: <a href="https://expo.dev/accounts/batuhankanber/projects/kolay-telefon/builds/ca41d714-a6b3-49d0-9d47-c7adafb993dd">expo.dev üzerinde</a></sub>
+      👉 <a href="https://expo.dev/artifacts/eas/oCHfR6LR_eGEJ7ES3DA791Pl4UW71oTBALGwOcoSnmQ.apk"><b>Kolay Telefon APK'sını indir</b></a> (sürüm 0.4.0, ~65 MB)<br>
+      <sub>Derleme sayfası: <a href="https://expo.dev/accounts/batuhankanber/projects/kolay-telefon/builds/750d8093-83dc-4189-9e18-aeb47253c093">expo.dev üzerinde</a></sub>
     </td>
   </tr>
 </table>
@@ -45,7 +46,12 @@ bastığınızda telefon, Kolay Telefon'u açmadan önceki haline **aynen** dön
 > - İndirme bağlantısı **29 Aralık 2026'ya kadar** geçerlidir. Sonrasında yeni bir derleme
 >   gerekir (sayfanın en altındaki **Geliştiriciler için** bölümüne bakın).
 > - Uygulama Play Store'da değildir, bu yüzden kurulumda telefon bir kez izin ister. Bu normaldir.
-> - **0.2.0'dan güncelliyorsanız** yeni APK'yı doğrudan kurun; ayarlarınız ve Kolay mod olduğu gibi kalır.
+> - **Önceki bir sürümden (0.2.0 / 0.3.0) güncelliyorsanız** yeni APK'yı doğrudan kurun; ayarlarınız
+>   ve Kolay mod olduğu gibi kalır.
+
+**0.4.0'da yeni:** ana ekranda hava durumu, isteğe bağlı havaya göre hareketli arka plan (güneş,
+bulut, yağmur damlası, kar tanesi, ay ve yıldızlar) ve kişi düğmesinde *isim / fotoğraf / ikisi birden*
+seçeneği (tüm kişilere ya da kişi başına).
 
 ---
 
@@ -81,12 +87,12 @@ Her ayarın yanındaki anahtarla o ayarı açıp kapatabilirsiniz.
   <tr>
     <td><img src="docs/images/ayarlar-ekran.png" width="250" alt="Ekran ayarları: yazı boyutu, parlaklık, ekran kapanma süresi"></td>
     <td><img src="docs/images/ayarlar-renk.png" width="250" alt="Basit ana ekran ayarları: 17 arka plan rengi, düğmeler"></td>
-    <td><img src="docs/images/ayarlar-kisiler.png" width="250" alt="Hızlı arama kişileri fotoğraflarıyla, kişilerin görünümü ve ACİL YARDIM düğmesi"></td>
+    <td><img src="docs/images/ayarlar-kisiler.png" width="250" alt="Hızlı arama kişileri, kişilerin dizilişi ve kişi düğmesinde ne görüneceği"></td>
   </tr>
   <tr>
     <td align="center"><sub>Yazı boyutu, parlaklık, ekranın ne zaman kararacağı…</sub></td>
     <td align="center"><sub>Ana ekranın rengi ve düğmeleri</sub></td>
-    <td align="center"><sub>Kişiler, fotoğrafları ve görünümleri</sub></td>
+    <td align="center"><sub>Kişiler, dizilişi ve düğmede ne görüneceği</sub></td>
   </tr>
 </table>
 
@@ -99,8 +105,13 @@ Her ayarın yanındaki anahtarla o ayarı açıp kapatabilirsiniz.
 - **Uygulamalar:** WhatsApp, YouTube gibi sık kullanılanlar (**Uygulama ekle / çıkar**).
 - **Hızlı arama kişileri:** **Rehberden seç** ya da **Elle ekle**. Kişinin yuvarlak resmine ya da
   yanındaki 📷 düğmesine dokunup galeriden **fotoğraf** ekleyebilirsiniz.
-- **Kişilerin görünümü:** **Liste** (adıyla geniş düğmeler) ya da **Izgara 2'li / 3'lü / 4'lü**
-  (yalnızca fotoğraflar; okuma güçlüğü çekenler için). Fotoğrafı olmayan kişinin baş harfi görünür.
+- **Kişilerin dizilişi:** **Liste** (geniş düğmeler) ya da **Izgara 2'li / 3'lü / 4'lü** (yan yana kareler).
+- **Kişi düğmesinde ne görünsün?** **İsim ve fotoğraf**, **Yalnızca isim** ya da **Yalnızca fotoğraf**
+  (okuma güçlüğü çekenler için). Seçim tüm kişilere uygulanır; bir kişiyi ayrıca ayarlamak için
+  listede kişinin **adına** dokunun. Fotoğrafı olmayan kişinin baş harfi görünür.
+- **Hava durumu:** Ana ekranın en üstünde şu anki sıcaklık, gökyüzü, bugünün en düşük / en yüksek
+  sıcaklığı ve yağış uyarısı. **Yer seç** ile il, ilçe ya da köy adını yazıp seçin
+  (aşağıdaki **Hava durumu** bölümüne bakın).
 - **ACİL YARDIM düğmesi** *(isteğe bağlı)*: Açıksa ana ekranın üstünde büyük kırmızı düğme çıkar.
 - **Acil durum kişisi:** ACİL YARDIM düğmesinin arayacağı kişi. Seçilmezse **112** aranır.
 - **Ayarlar şifresi** *(önerilir)*: Ayarlar ekranına sizden başkası girmesin diye.
@@ -121,6 +132,50 @@ Her ayarın yanındaki anahtarla o ayarı açıp kapatabilirsiniz.
     </td>
   </tr>
 </table>
+
+---
+
+## 🌤️ Hava durumu ve hareketli arka plan
+
+<table>
+  <tr>
+    <td><img src="docs/images/ayarlar-hava.png" width="250" alt="Hava durumu ayarları: yer seçimi, arka plan havaya göre değişsin, görünümleri deneyin"></td>
+    <td>
+      Ayarlarda <b>Basit ana ekran → Hava durumu</b>'nu açın ve <b>Yer seç</b>'e dokunun. İl, ilçe ya
+      da köy adını yazıp listeden seçin. Aynı adlı çok yer varsa ilini de yazın: <i>"Kadıköy İstanbul"</i>.<br><br>
+      Ana ekranın en üstünde şu anki <b>sıcaklık</b> ve <b>gökyüzü</b>, bugünün <b>en düşük / en yüksek</b>
+      sıcaklığı görünür. Bugün yağış olasılığı %50 ve üstündeyse <b>"Bugün yağış bekleniyor"</b> yazar.<br><br>
+      Bilgi yarım saatte bir yenilenir. İnternet yoksa son alınan bilgi gösterilir.
+      Konum izni gerekmez; yeri siz seçersiniz.
+    </td>
+  </tr>
+</table>
+
+İsteğe bağlı **Arka plan havaya göre değişsin** açıkken ana ekranın zemini havaya göre değişir ve
+hafifçe hareket eder:
+
+<table>
+  <tr>
+    <td><img src="docs/images/hava-gunesli.png" width="190" alt="Güneşli: mavi gökyüzü ve ışınları dönen güneş"></td>
+    <td><img src="docs/images/hava-yagmurlu.png" width="190" alt="Yağmurlu: bulutlar ve düşen yağmur damlaları"></td>
+    <td><img src="docs/images/hava-karli.png" width="190" alt="Karlı: düşen kar taneleri"></td>
+    <td><img src="docs/images/hava-gece.png" width="190" alt="Gece: lacivert gökyüzü, ay ve yıldızlar"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Güneşli: mavi gökyüzü, güneş</sub></td>
+    <td align="center"><sub>Yağmurlu: damlalar</sub></td>
+    <td align="center"><sub>Karlı: kar taneleri</sub></td>
+    <td align="center"><sub>Gece: ay ve yıldızlar</sub></td>
+  </tr>
+</table>
+
+- Bulutlu havada bulutlar süzülür, siste sis kayar, fırtınada koyu bulutlar ve sağanak görünür
+  (göz yormasın diye şimşek çakması yoktur).
+- Yazılar her zeminde okunaklı kalır; koyu zeminde saat ve yazılar kendiliğinden beyaza döner.
+- **Görünümleri deneyin** düğmeleri her havayı örnek bilgilerle önizler; o havayı beklemeniz gerekmez.
+- Hava durumu alınamazsa seçtiğiniz **arka plan rengi** kullanılır.
+- Ekran kapalıyken ya da başka bir uygulama açıkken hareket durur, pil harcamaz. Telefonda
+  **Erişilebilirlik → Animasyonları kaldır** açıksa resim hareketsiz durur.
 
 ---
 
@@ -185,9 +240,10 @@ yeniden başlasa da hatırlatıcılar kendiliğinden yeniden kurulur.
 - **Pil durumu:** Telefonun şarja ihtiyacı olup olmadığını gösterir.
 - **ACİL YARDIM:** Yanlışlıkla basılmasın diye önce *"Acil yardım aransın mı?"* diye sorar.
   **EVET, ARA** derse acil durum kişisini arar.
-- **Kişi kartları ya da fotoğraflar:** Ayşe'ye, Mehmet'e tek dokunuşla arama yapar. Izgara
-  görünümünde yalnızca kişinin fotoğrafına dokunmak yeter.
-- **Sevdiği renk:** Ana ekranın zemini 17 renkten biri olabilir.
+- **Hava durumu:** Bugün hava nasıl, yağmur yağacak mı, ana ekranın en üstünde.
+- **Kişi kartları ya da fotoğraflar:** Ayşe'ye, Mehmet'e tek dokunuşla arama yapar. Kişinin
+  fotoğrafına ya da adına dokunmak yeter.
+- **Sevdiği renk ya da gökyüzü:** Ana ekranın zemini 17 renkten biri olabilir ya da havaya göre değişir.
 - **İlaç saati:** Hatırlatıcı çalınca ekranda büyük yazıyla görünür; **TAMAM**'a basmak yeter.
 - **Büyük renkli düğmeler:** Telefon, Mesajlar, Kamera, Fotoğraflar ve seçtiğiniz uygulamalar.
 - **Kaybolmaz:** Geri tuşu ana ekranı kapatmaz. Yanlışlıkla bir yere basmak telefonu karıştırmaz.
@@ -248,7 +304,10 @@ yeniden başlasa da hatırlatıcılar kendiliğinden yeniden kurulur.
 | **Hatırlatıcılar** | Ne hatırlatılacağı, saat, günler; aç / kapat | İlaç saati gibi zamanlarda alarm çalar, ekranda büyük yazıyla gösterir |
 | **Basit ana ekran** | Düğmeler, uygulamalar, kişiler, acil durum kişisi, şifre | Telefonun ana ekranını sade, büyük düğmeli ekranla değiştirir |
 | **Arka plan rengi** | 11 açık, 6 koyu renk | Ana ekranın zemini; koyu renkte yazılar beyaza döner |
-| **Kişilerin görünümü** | Liste · Izgara 2'li · 3'lü · 4'lü | Adıyla geniş düğmeler ya da yalnızca fotoğraflar |
+| **Hava durumu** | Açık / kapalı, yer (il, ilçe, köy) | Ana ekranın en üstünde sıcaklık, gökyüzü, en düşük / en yüksek ve yağış uyarısı |
+| **Arka plan havaya göre değişsin** | Açık / kapalı | Güneş, bulut, yağmur, kar, sis, fırtına ve gece için hareketli zemin |
+| **Kişilerin dizilişi** | Liste · Izgara 2'li · 3'lü · 4'lü | Geniş düğmeler ya da yan yana kareler |
+| **Kişi düğmesinde ne görünsün?** | İsim ve fotoğraf · Yalnızca isim · Yalnızca fotoğraf | Tüm kişilere ya da kişi başına ayrı ayrı |
 | **ACİL YARDIM düğmesi** | Açık / kapalı | Ana ekranın üstündeki büyük kırmızı düğme (önce onay sorar) |
 
 ---
@@ -279,6 +338,25 @@ ekranınızı seçin. Android, normal uygulamaların varsayılan ana ekranı ken
 - Telefonun **alarm ses seviyesi** kısık olmasın.
 - Bazı telefonlarda (Xiaomi, Huawei, Oppo vb.) "pil tasarrufu" uygulamaları arka planda durdurabilir.
   Telefonun ayarlarından Kolay Telefon için pil kısıtlamasını kaldırın.
+</details>
+
+<details>
+<summary><b>Hava durumu nereden geliyor? İnternet yokken ne olur?</b></summary>
+
+Bilgi, ücretsiz ve açık bir hava durumu servisinden ([Open-Meteo](https://open-meteo.com)) alınır.
+Hesap, anahtar ya da konum izni gerekmez. Servise yalnızca yer ararken yazdığınız ad ve seçtiğiniz
+yerin koordinatları gider.
+İnternet yokken son alınan bilgi gösterilir (12 saatten eskiyse gösterilmez); 1 saatten eski
+bilginin altında *"Son bilgi saat …"* yazar.
+</details>
+
+<details>
+<summary><b>Hareketli arka plan pili bitirir mi?</b></summary>
+
+Hayır. Resmi telefonun kendisi tek bir yüzeye çizer; ekran kapalıyken ya da başka bir uygulama
+açıkken hiç çizilmez. Yavaş hareketler (bulut, güneş, yıldız) saniyede 15, kar 30 kare çizilir;
+yalnızca yağmur akıcı görünsün diye her ekran karesinde çizilir. Yine de isterseniz ayarı kapatın:
+hava durumu kartı aynen kalır, zemin seçtiğiniz renk olur.
 </details>
 
 <details>
@@ -325,7 +403,8 @@ src/
 ├── App.tsx               Ayarlar ekranının kökü (MainActivity)
 ├── HomeRoot.tsx          Basit ana ekranın kökü (SimpleHomeActivity)
 ├── screens/              SettingsScreen (bakım veren), HomeScreen (yaşlı kullanıcı)
-├── components/           Ortak arayüz parçaları, diyaloglar, uygulama seçici
+├── components/           Ortak arayüz parçaları, diyaloglar, uygulama seçici, hava durumu yer seçimi
+├── weather.ts            Hava durumu (Open-Meteo), önbellek, havaya göre zemin renkleri
 ├── store.ts              Profil + durum; iki ekran aynı JS ortamını paylaşır
 └── profile.ts            Profil tipi (Kotlin'deki Profile ile aynı alanlar)
 modules/kolay-system/     Yerel Expo modülü (Kotlin): JS'in yapamadığı her şey
@@ -338,6 +417,7 @@ modules/kolay-system/     Yerel Expo modülü (Kotlin): JS'in yapamadığı her 
     ├── ReminderActivity.kt    Çalan hatırlatmanın büyük penceresi (kilit ekranında da açılır)
     ├── ReminderReceiver.kt    Alarm / TAMAM / erteleme; açılışta alarmları yeniden kurma
     ├── ContactPhotos.kt       Kişi fotoğraflarını kırpıp uygulama içine kaydetme
+    ├── WeatherSceneView.kt    Ana ekranın hareketli hava sahnesi (tek Canvas görünümü)
     ├── HomeHelper.kt, Actions.kt, Profile.kt
 plugins/
 └── withKolayConfigChanges.js  MainActivity yazı boyutu değişince yeniden oluşturulmasın (beyaz ekran olmasın)
