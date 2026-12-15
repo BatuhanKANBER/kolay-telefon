@@ -43,6 +43,7 @@ import {
 } from '../profile';
 import { activate, deactivate, refresh, updateProfile, useKolay } from '../store';
 import { colors } from '../theme';
+import { SAMPLE_WEATHERS, type Weather } from '../weather';
 import { HomeScreen } from './HomeScreen';
 
 type Update = (fn: (p: Profile) => Profile) => void;
@@ -52,6 +53,7 @@ export function SettingsScreen() {
   const { profile, status } = useKolay();
   const insets = useSafeAreaInsets();
   const [preview, setPreview] = useState(false);
+  const [previewSample, setPreviewSample] = useState<Weather | undefined>(undefined);
 
   // İzin ekranlarından dönünce durumu yenile.
   useEffect(() => {
@@ -129,7 +131,14 @@ export function SettingsScreen() {
         <DisplaySection p={profile} status={status} update={update} />
         <SoundSection p={profile} update={update} />
         <RemindersSection p={profile} status={status} update={update} />
-        <HomeSection p={profile} update={update} onPreview={() => setPreview(true)} />
+        <HomeSection
+          p={profile}
+          update={update}
+          onPreview={(sample) => {
+            setPreviewSample(sample);
+            setPreview(true);
+          }}
+        />
 
         <View style={[styles.notice, { backgroundColor: colors.card, flexDirection: 'row', gap: 12 }]}>
           <Icon name="info" />
@@ -147,7 +156,7 @@ export function SettingsScreen() {
         navigationBarTranslucent
         onRequestClose={() => setPreview(false)}
       >
-        <HomeScreen preview onExitPreview={() => setPreview(false)} />
+        <HomeScreen preview sample={previewSample} onExitPreview={() => setPreview(false)} />
       </Modal>
     </View>
   );
@@ -529,7 +538,7 @@ function PermissionNotice(props: { text: string; onPress: () => void }) {
 
 type ContactTarget = 'quick' | 'emergency';
 
-function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onPreview: () => void }) {
+function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onPreview: (sample?: Weather) => void }) {
   const [appPicker, setAppPicker] = useState(false);
   const [manual, setManual] = useState<ContactTarget | null>(null);
   const [pinDialog, setPinDialog] = useState(false);
@@ -556,7 +565,7 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
         value={p.simpleHomeOn}
         onChange={(on) => update((x) => ({ ...x, simpleHomeOn: on }))}
       >
-        <Button kind="outline" icon="visibility" title="Ana ekranı önizle" onPress={onPreview} />
+        <Button kind="outline" icon="visibility" title="Ana ekranı önizle" onPress={() => onPreview()} />
 
         <ToggleRow
           icon="wb-sunny"
@@ -588,10 +597,18 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
           <ToggleRow
             icon="gradient"
             title="Arka plan havaya göre değişsin"
-            subtitle="Güneşli, bulutlu, yağmurlu, karlı, fırtınalı hava ve gece için ayrı, sakin renkler. Yazılar hep okunaklı kalır."
+            subtitle="Güneşli havada mavi gökyüzü ve güneş, yağmurda damlalar, karda kar taneleri, bulutlu havada süzülen bulutlar, gece ay ve yıldızlar. Yazılar hep okunaklı kalır."
             value={p.weatherBackgroundOn}
             onChange={(on) => update((x) => ({ ...x, weatherBackgroundOn: on }))}
-          />
+          >
+            <Hint>Görünümleri deneyin (örnek bilgilerle önizler):</Hint>
+            <Chips
+              options={SAMPLE_WEATHERS.map((s) => ({ value: s.weather, label: s.label }))}
+              selected={() => false}
+              onSelect={(w) => onPreview(w)}
+            />
+            <Hint>Telefonda “animasyonları kaldır” açıksa resim hareketsiz durur.</Hint>
+          </ToggleRow>
         ) : null}
 
         <SubTitle>Arka plan rengi</SubTitle>

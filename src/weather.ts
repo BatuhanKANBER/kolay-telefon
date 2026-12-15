@@ -203,43 +203,69 @@ export function describe(code: number, isDay: boolean): Look {
   }
 }
 
+/** Ana ekranda çizilen hava sahnesi. */
+export type SceneKind = 'clear' | 'partly' | 'cloudy' | 'fog' | 'drizzle' | 'rain' | 'snow' | 'storm';
+
+/** WMO kodu → sahne ve yoğunluk (0–1: hafif/orta/şiddetli yağış, yoğun kar). */
+export function sceneFor(code: number): { kind: SceneKind; heavy: number } {
+  if (code <= 1) return { kind: 'clear', heavy: 0 };
+  if (code === 2) return { kind: 'partly', heavy: 0 };
+  if (code === 45 || code === 48) return { kind: 'fog', heavy: 0 };
+  if (code >= 51 && code <= 57) return { kind: 'drizzle', heavy: 0 };
+  if (code === 61 || code === 66 || code === 80) return { kind: 'rain', heavy: 0 };
+  if (code === 63 || code === 81) return { kind: 'rain', heavy: 0.5 };
+  if (code === 65 || code === 67 || code === 82) return { kind: 'rain', heavy: 1 };
+  if (code === 71 || code === 77 || code === 85) return { kind: 'snow', heavy: 0 };
+  if (code === 73) return { kind: 'snow', heavy: 0.5 };
+  if (code === 75 || code === 86) return { kind: 'snow', heavy: 1 };
+  if (code >= 95) return { kind: 'storm', heavy: 1 };
+  return { kind: 'cloudy', heavy: 0 };
+}
+
 /**
  * Hava durumuna göre ana ekran zemini: yukarıdan aşağı yumuşak bir geçiş. Her temanın iki rengi de
- * ya çok açık (üstünde koyu yazı) ya da çok koyu (üstünde beyaz yazı); yazılar hep okunaklı kalır.
- * base: üst renk; yazı rengi ve durum çubuğu simgeleri buna göre seçilir.
+ * ya açık (üstünde koyu yazı) ya da koyu (üstünde beyaz yazı); yazılar hep okunaklı kalır (ikincil
+ * yazı bile en az 4,5:1). base: üst renk; yazı rengi ve durum çubuğu simgeleri buna göre seçilir.
  */
-export type Sky = { base: string; gradient: string };
+export type Sky = { base: string; gradient: string; kind: SceneKind; heavy: number; isDay: boolean };
 
-const sky = (top: string, bottom: string): Sky => ({ base: top, gradient: `linear-gradient(to bottom, ${top}, ${bottom})` });
-
-const DAY = {
-  clear: sky('#9FD3F7', '#FFF3D1'), // mavi gökyüzü → güneş sarısı
-  partly: sky('#C7DDF0', '#F4F6F8'),
-  cloudy: sky('#D3D9DF', '#EFF1F3'),
-  rain: sky('#A9BED1', '#DDE6EE'),
-  snow: sky('#DCEBF7', '#FFFFFF'),
-  storm: sky('#3A3350', '#1F1B2E'),
+const DAY: Record<SceneKind, [string, string]> = {
+  clear: ['#7CC2F2', '#D4ECFB'], // güneşli mavi gökyüzü
+  partly: ['#99C6E8', '#E2EEF7'],
+  cloudy: ['#B9C3CD', '#E4E8EC'],
+  fog: ['#C4CBD1', '#E8EBED'],
+  drizzle: ['#A9BCCD', '#DCE4EB'],
+  rain: ['#A3B7C9', '#D3DDE6'],
+  snow: ['#A9BDD1', '#CBD8E5'],
+  storm: ['#3A3350', '#1F1B2E'],
 };
-const NIGHT = {
-  clear: sky('#0B1A33', '#1E3358'),
-  partly: sky('#14233A', '#28395A'),
-  cloudy: sky('#1E2733', '#323D4A'),
-  rain: sky('#16222E', '#2A3A4A'),
-  snow: sky('#26364A', '#3A4B60'),
-  storm: sky('#1A1626', '#2C2540'),
+const NIGHT: Record<SceneKind, [string, string]> = {
+  clear: ['#0B1A33', '#1E3358'],
+  partly: ['#14233A', '#28395A'],
+  cloudy: ['#1E2733', '#323D4A'],
+  fog: ['#222A33', '#363F49'],
+  drizzle: ['#18242F', '#2B3B4A'],
+  rain: ['#16222E', '#2A3A4A'],
+  snow: ['#26364A', '#3A4B60'],
+  storm: ['#1A1626', '#2C2540'],
 };
 
 export function skyFor(w: Pick<Weather, 'code' | 'isDay'>): Sky {
-  const set = w.isDay ? DAY : NIGHT;
-  const c = w.code;
-  if (c <= 1) return set.clear;
-  if (c === 2) return set.partly;
-  if (c === 3 || c === 45 || c === 48) return set.cloudy;
-  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return set.snow;
-  if (c >= 95) return set.storm;
-  if (c >= 51) return set.rain;
-  return set.cloudy;
+  const { kind, heavy } = sceneFor(w.code);
+  const [top, bottom] = (w.isDay ? DAY : NIGHT)[kind];
+  return { base: top, gradient: `linear-gradient(to bottom, ${top}, ${bottom})`, kind, heavy, isDay: w.isDay };
 }
+
+/** Ayarlarda "görünümleri dene" için örnek havalar. */
+export const SAMPLE_WEATHERS: { label: string; weather: Weather }[] = [
+  { label: 'Güneşli', weather: { temp: 24, code: 0, isDay: true, max: 26, min: 15, rain: 0, at: 0 } },
+  { label: 'Parçalı bulutlu', weather: { temp: 19, code: 2, isDay: true, max: 21, min: 12, rain: 10, at: 0 } },
+  { label: 'Sisli', weather: { temp: 7, code: 45, isDay: true, max: 10, min: 3, rain: 20, at: 0 } },
+  { label: 'Yağmurlu', weather: { temp: 12, code: 63, isDay: true, max: 14, min: 8, rain: 90, at: 0 } },
+  { label: 'Karlı', weather: { temp: -2, code: 73, isDay: true, max: 0, min: -5, rain: 85, at: 0 } },
+  { label: 'Fırtınalı', weather: { temp: 17, code: 95, isDay: true, max: 20, min: 13, rain: 95, at: 0 } },
+  { label: 'Gece', weather: { temp: 9, code: 0, isDay: false, max: 16, min: 6, rain: 0, at: 0 } },
+];
 
 /** -0,4 → "0", 12,6 → "13" (eksi sıfır gösterilmez). */
 export const degrees = (t: number) => `${Math.round(t) === 0 ? 0 : Math.round(t)}°`;

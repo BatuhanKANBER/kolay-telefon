@@ -38,6 +38,14 @@ class KolaySystemModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("KolaySystem")
 
+        /** Ana ekranın arkasındaki hava sahnesi (güneş, bulut, yağmur, kar…). */
+        View(WeatherSceneView::class) {
+            Prop("kind") { view: WeatherSceneView, value: String -> view.kind = value }
+            Prop("heavy") { view: WeatherSceneView, value: Double -> view.heavy = value.toFloat() }
+            Prop("isDay") { view: WeatherSceneView, value: Boolean -> view.isDay = value }
+            Prop("topInset") { view: WeatherSceneView, value: Double -> view.topInset = value.toFloat() }
+        }
+
         // ----------------------------------------------------------------- Profil ve Kolay mod
 
         Function("getProfile") {

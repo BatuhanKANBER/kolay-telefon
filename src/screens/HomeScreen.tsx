@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import KolaySystem, { type Battery } from '../../modules/kolay-system';
 import { AppIcon } from '../components/AppIcon';
 import { Dialog, DialogButton, PinEntryDialog } from '../components/Dialogs';
+import { WeatherScene } from '../components/WeatherScene';
 import { MaxFontScale, Txt } from '../components/Txt';
 import { Icon, initialOf, type IconName } from '../components/ui';
 import {
@@ -20,7 +21,7 @@ import {
 } from '../profile';
 import { useKolay } from '../store';
 import { home } from '../theme';
-import { degrees, describe, skyFor, useWeather, type WeatherState } from '../weather';
+import { degrees, describe, skyFor, useWeather, type Weather, type WeatherState } from '../weather';
 
 const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 const DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
@@ -49,7 +50,16 @@ function chunk<T>(items: T[], n: number): T[][] {
  * Yaşlı kullanıcının gördüğü ana ekran: (isteğe bağlı) hava durumu, büyük saat, (isteğe bağlı) ACİL düğmesi, hızlı arama
  * kişileri (liste ya da fotoğraf ızgarası) ve büyük uygulama düğmeleri.
  */
-export function HomeScreen({ preview = false, onExitPreview }: { preview?: boolean; onExitPreview?: () => void }) {
+export function HomeScreen({
+  preview = false,
+  sample,
+  onExitPreview,
+}: {
+  preview?: boolean;
+  /** Önizlemede örnek hava (ayarlardaki "görünümleri deneyin"). */
+  sample?: Weather;
+  onExitPreview?: () => void;
+}) {
   const { profile } = useKolay();
   const insets = useSafeAreaInsets();
   const [askSos, setAskSos] = useState(false);
@@ -78,9 +88,16 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
   };
 
   const rows = chunk(tiles, 2);
-  const weatherState = useWeather(profile.weatherOn ? profile.weatherPlace : null);
-  // Hava durumuna göre zemin (isteğe bağlı); bilgi yoksa seçilen renk.
-  const sky = profile.weatherOn && profile.weatherBackgroundOn && weatherState.weather ? skyFor(weatherState.weather) : null;
+  const liveWeather = useWeather(profile.weatherOn ? profile.weatherPlace : null);
+  const sampleState = useMemo<WeatherState | null>(
+    () => (sample ? { weather: { ...sample, at: Date.now() }, failed: false } : null),
+    [sample],
+  );
+  const weatherState = sampleState ?? liveWeather;
+  const weatherPlace = profile.weatherPlace ?? (sample ? { name: 'Örnek', detail: '', lat: 0, lon: 0 } : null);
+  // Hava durumuna göre zemin ve sahne (isteğe bağlı); bilgi yoksa seçilen renk.
+  const sky =
+    weatherState.weather && (sample || (profile.weatherOn && profile.weatherBackgroundOn)) ? skyFor(weatherState.weather) : null;
   const background = sky?.base ?? profile.homeBackground;
   const dark = isDarkColor(background);
   const ink = inkOn(background);
@@ -102,18 +119,23 @@ export function HomeScreen({ preview = false, onExitPreview }: { preview?: boole
           sky ? { experimental_backgroundImage: sky.gradient } : null,
         ]}
       >
+        {sky ? <WeatherScene sky={sky} top={insets.top} /> : null}
         <ScrollView contentContainerStyle={[styles.content, { paddingTop: 12, paddingBottom: insets.bottom + 12 }]}>
           {preview ? (
             <View style={styles.preview}>
-              <Txt style={styles.previewText}>ÖNİZLEME – Kolay mod açılınca ana ekran böyle görünür.</Txt>
+              <Txt style={styles.previewText}>
+                {sample
+                  ? `ÖRNEK – ${describe(sample.code, sample.isDay).text.toLocaleUpperCase('tr')}${sample.isDay ? '' : ' (GECE)'} havada ana ekran böyle görünür (bilgiler örnektir).`
+                  : 'ÖNİZLEME – Kolay mod açılınca ana ekran böyle görünür.'}
+              </Txt>
               <Pressable style={styles.previewButton} onPress={onExitPreview} accessibilityRole="button">
                 <Txt style={styles.previewButtonText}>Kapat</Txt>
               </Pressable>
             </View>
           ) : null}
 
-          {profile.weatherOn && profile.weatherPlace ? (
-            <WeatherCard place={profile.weatherPlace} state={weatherState} ink={ink} dark={dark} />
+          {(profile.weatherOn || sample) && weatherPlace ? (
+            <WeatherCard place={weatherPlace} state={weatherState} ink={ink} dark={dark} glass={sky != null} />
           ) : null}
 
           <Clock ink={ink} />
@@ -309,11 +331,17 @@ const hhmm = (ms: number) => {
 };
 
 /** Seçilen yerin şu anki hava durumu, bugünün en yüksek / en düşük sıcaklığı, yağış uyarısı. */
-function WeatherCard({ place, state, ink, dark }: { place: WeatherPlace; state: WeatherState; ink: Ink; dark: boolean }) {
+function WeatherCard(props: { place: WeatherPlace; state: WeatherState; ink: Ink; dark: boolean; glass: boolean }) {
+  const { place, state, ink, dark, glass } = props;
   const { weather, failed } = state;
+  // Hava sahnesi varken kart buzlu cam gibi: arkadaki gökyüzü hafifçe görünür, yazı okunaklı kalır.
   const cardStyle = [
     styles.weather,
-    dark ? { backgroundColor: 'rgba(255,255,255,0.10)', borderColor: 'rgba(255,255,255,0.25)' } : null,
+    dark
+      ? { backgroundColor: glass ? 'rgba(10,15,30,0.35)' : 'rgba(255,255,255,0.10)', borderColor: 'rgba(255,255,255,0.25)' }
+      : glass
+        ? { backgroundColor: 'rgba(255,255,255,0.62)', borderColor: 'rgba(255,255,255,0.9)' }
+        : null,
   ];
 
   if (!weather) {
