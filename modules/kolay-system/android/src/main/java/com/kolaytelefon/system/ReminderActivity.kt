@@ -68,6 +68,7 @@ class ReminderActivity : Activity() {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { }
         }
         setContentView(buildLayout())
+        SystemBars.useDarkIcons(this) // açık sarı zemin: durum çubuğu simgeleri koyu olsun
         show(intent)
         Reminders.onStopped = closeWhenStopped
     }
