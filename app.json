@@ -3,7 +3,7 @@
     "name": "Kolay Telefon",
     "slug": "kolay-telefon",
     "owner": "batuhankanber",
-    "version": "0.4.2",
+    "version": "0.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -12,7 +12,7 @@
     ],
     "android": {
       "package": "com.kolaytelefon",
-      "versionCode": 6,
+      "versionCode": 7,
       "adaptiveIcon": {
         "backgroundColor": "#1B7F3B",
         "foregroundImage": "./assets/android-icon-foreground.png",
