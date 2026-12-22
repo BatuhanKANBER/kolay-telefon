@@ -35,19 +35,22 @@ telefon, Kolay Telefon'u açmadan önceki haline **aynen** döner.
       <b>1.</b> Kolay Telefon'u kuracağınız telefonun <b>kamerasını</b> açıp soldaki QR koda tutun.<br>
       <b>2.</b> Çıkan bağlantıya dokunun; uygulama dosyası (APK) iner.<br><br>
       QR okutamıyor musunuz? Bağlantıyı telefonda açın:<br>
-      👉 <a href="https://expo.dev/artifacts/eas/hRGcvFdzVxkZcrXwTAe6xz5LHZWj7gZcfjg3r2j3CLA.apk"><b>Kolay Telefon APK'sını indir</b></a> (sürüm 0.4.2, ~14 MB)<br>
-      <sub>Derleme sayfası: <a href="https://expo.dev/accounts/batuhankanber/projects/kolay-telefon/builds/a3630787-15d6-48c2-8d5e-3669180be832">expo.dev üzerinde</a></sub>
+      👉 <a href="https://expo.dev/artifacts/eas/1jeFaxclxGaKRMF6jc3UrpbjK3d9jWbJ_ygcbsELI-0.apk"><b>Kolay Telefon APK'sını indir</b></a> (sürüm 0.5.0, ~14 MB)<br>
+      <sub>Derleme sayfası: <a href="https://expo.dev/accounts/batuhankanber/projects/kolay-telefon/builds/e6d6c855-cd7b-4540-86ad-5e9d6b9a64c2">expo.dev üzerinde</a></sub>
     </td>
   </tr>
 </table>
 
 > [!NOTE]
 > - **Android 7.0 ve üzeri** telefonlarda çalışır.
-> - İndirme bağlantısı **29 Aralık 2026'ya kadar** geçerlidir. Sonrasında yeni bir derleme
+> - İndirme bağlantısı **5 Ocak 2027'ye kadar** geçerlidir. Sonrasında yeni bir derleme
 >   gerekir (sayfanın en altındaki **Geliştiriciler için** bölümüne bakın).
 > - Uygulama Play Store'da değildir, bu yüzden kurulumda telefon bir kez izin ister. Bu normaldir.
-> - **Önceki bir sürümden (0.2.0 – 0.4.1) güncelliyorsanız** yeni APK'yı doğrudan kurun; ayarlarınız
+> - **Önceki bir sürümden (0.2.0 – 0.4.2) güncelliyorsanız** yeni APK'yı doğrudan kurun; ayarlarınız
 >   ve Kolay mod olduğu gibi kalır.
+
+**0.5.0'da yeni:** kişiye dokununca arama tuş takımına uğramadan başlar (izin gerekirse telefon sorar);
+rehberde kayıtlı fotoğraflar kendiliğinden gelir; kişiler **Sırala** ile sürüklenerek sıralanır.
 
 **0.4.2'de yeni:** uygulama dosyası ~65 MB'tan ~14 MB'a küçüldü (uygulama aynı biçimde çalışır).
 Güneşli ve parçalı bulutlu havada ana ekran artık birbirinden farklı görünür.
