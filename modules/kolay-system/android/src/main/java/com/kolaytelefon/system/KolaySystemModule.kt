@@ -92,6 +92,7 @@ class KolaySystemModule : Module() {
                 "pendingRestore" to activation.pendingRestore,
                 "writeSettings" to Settings.System.canWrite(ctx),
                 "callPhone" to Actions.hasCallPermission(ctx),
+                "readContacts" to Actions.hasContactsPermission(ctx),
                 "dndAccess" to ctx.getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted,
                 "isDefaultHome" to HomeHelper.isOurHomeDefault(ctx),
                 "defaultHomePackage" to HomeHelper.currentDefaultHomePackage(ctx),
@@ -108,22 +109,19 @@ class KolaySystemModule : Module() {
                 listOf(
                     Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}")),
                     Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS),
+                    appDetails(context),
                 ),
             )
         }
 
         Function("openDndSettings") {
-            context.startFirst(listOf(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)))
+            // Bazı telefonlarda (ör. Android Go) bu ekran yoktur.
+            context.startFirst(listOf(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), appDetails(context)))
         }
 
         Function("openNotificationSettings") {
             val ctx = context
-            ctx.startFirst(
-                listOf(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName),
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")),
-                ),
-            )
+            ctx.startFirst(listOf(notificationSettings(ctx), appDetails(ctx)))
         }
 
         /** Android 14+: kilit ekranında tam ekran alarm penceresi izni. */
@@ -133,7 +131,8 @@ class KolaySystemModule : Module() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                     add(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${ctx.packageName}")))
                 }
-                add(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName))
+                add(notificationSettings(ctx))
+                add(appDetails(ctx))
             }
             ctx.startFirst(intents)
         }
@@ -145,7 +144,7 @@ class KolaySystemModule : Module() {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     add(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
                 }
-                add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
+                add(appDetails(ctx))
             }
             ctx.startFirst(intents)
         }
@@ -289,6 +288,9 @@ class KolaySystemModule : Module() {
             }
         }
 
+        /** Numaranın rehberdeki fotoğrafını uygulamaya kopyalar; yoksa ya da rehber izni verilmediyse null. */
+        AsyncFunction("getContactPhoto") { number: String -> ContactPhotos.importFromContacts(context, number) }
+
         OnActivityResult { _, payload ->
             val uri = if (payload.resultCode == Activity.RESULT_OK) payload.data?.data else null
             when (payload.requestCode) {
@@ -314,6 +316,17 @@ class KolaySystemModule : Module() {
             }
         }
     }
+
+    /** Uygulamanın kendi ayar sayfası; her Android sürümünde vardır, özel ekran yoksa yedek olarak açılır. */
+    private fun appDetails(ctx: Context) =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+
+    private fun notificationSettings(ctx: Context) =
+        Intent("android.settings.APP_NOTIFICATION_SETTINGS")
+            .putExtra("android.provider.extra.APP_PACKAGE", ctx.packageName)
+            // Android 7 bu eski adları bekler.
+            .putExtra("app_package", ctx.packageName)
+            .putExtra("app_uid", ctx.applicationInfo.uid)
 
     private fun openHomeSettings() {
         context.startFirst(listOf(Intent(Settings.ACTION_HOME_SETTINGS), Intent(Settings.ACTION_SETTINGS)))

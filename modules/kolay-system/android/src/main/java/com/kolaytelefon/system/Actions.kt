@@ -11,6 +11,8 @@ import android.os.Looper
 import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Telephony
+import android.telecom.TelecomManager
+import android.util.Log
 import android.widget.Toast
 
 /** Ana ekrandaki düğmelerin açtığı uygulamalar ve aramalar. */
@@ -19,15 +21,35 @@ object Actions {
     fun hasCallPermission(ctx: Context) =
         ctx.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
 
-    /** İzin varsa doğrudan arar, yoksa numarayı tuşlanmış olarak telefon uygulamasını açar. */
+    fun hasContactsPermission(ctx: Context) =
+        ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+
+    /**
+     * İzin varsa doğrudan arar, yoksa numarayı tuşlanmış olarak telefon uygulamasını açar.
+     * (112 gibi acil numaralarda Android, izin olsa da tuş takımını açar.)
+     */
     fun call(ctx: Context, number: String) {
         val uri = Uri.fromParts("tel", number, null)
+        if (hasCallPermission(ctx) && placeCall(ctx, uri)) return
         ctx.startFirst(
             listOfNotNull(
                 if (hasCallPermission(ctx)) Intent(Intent.ACTION_CALL, uri) else null,
                 Intent(Intent.ACTION_DIAL, uri),
             ),
         )
+    }
+
+    /** Aramayı doğrudan sisteme verir; araya başka bir uygulama ya da "hangisiyle açılsın" penceresi girmez. */
+    private fun placeCall(ctx: Context, uri: Uri): Boolean {
+        if (!ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) return false
+        val telecom = ctx.getSystemService(TelecomManager::class.java) ?: return false
+        return try {
+            telecom.placeCall(uri, null)
+            true
+        } catch (e: RuntimeException) {
+            Log.w("KolayTelefon", "Doğrudan arama başlatılamadı", e)
+            false
+        }
     }
 
     fun openTile(ctx: Context, tile: HomeTile) {

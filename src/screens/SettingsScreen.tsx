@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, Modal, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Switch, ToastAndroid, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppState, Linking, Modal, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Switch, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import KolaySystem, { type Report, type Status } from '../../modules/kolay-system';
 import { AppIcon } from '../components/AppIcon';
 import { AppPicker } from '../components/AppPicker';
+import { ContactSorter } from '../components/ContactSorter';
 import { ContactEntryDialog, Dialog, DialogButton, SetPinDialog, showAlert } from '../components/Dialogs';
 import { ReminderDialog } from '../components/ReminderDialog';
 import { WeatherPlaceDialog } from '../components/WeatherPlaceDialog';
@@ -48,6 +49,35 @@ import { HomeScreen } from './HomeScreen';
 
 type Update = (fn: (p: Profile) => Profile) => void;
 
+const { CALL_PHONE, READ_CONTACTS } = PermissionsAndroid.PERMISSIONS;
+
+/** İzinleri ister (verilmiş olanlar sorulmaz) ve durumu yeniler. */
+async function requestPermissions(permissions: (typeof CALL_PHONE | typeof READ_CONTACTS)[]) {
+  try {
+    return await PermissionsAndroid.requestMultiple(permissions);
+  } catch {
+    return null;
+  } finally {
+    refresh();
+  }
+}
+
+/** "İzin ver" düğmesi: Android artık sormuyorsa uygulamanın ayar sayfasını açar. */
+async function grantPermission(permission: typeof CALL_PHONE | typeof READ_CONTACTS) {
+  const result = await requestPermissions([permission]);
+  if (result?.[permission] === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) void Linking.openSettings();
+}
+
+/** Numaranın rehberdeki fotoğrafı. Hiç hata fırlatmaz: fotoğraf alınamasa da kişi eklenebilmeli. */
+async function systemPhoto(number: string): Promise<string | null> {
+  try {
+    return await KolaySystem.getContactPhoto(number);
+  } catch (e) {
+    console.warn('Rehber fotoğrafı alınamadı', e);
+    return null;
+  }
+}
+
 /** Bakım verenin (yakının) kullandığı ayarlar ekranı. */
 export function SettingsScreen() {
   const { profile, status } = useKolay();
@@ -75,7 +105,26 @@ export function SettingsScreen() {
 
   const update: Update = (fn) => handle(updateProfile(fn), 'Ayar uygulanamadı');
 
-  const onActivate = () => {
+  // Rehber izni yeni verildiyse fotoğrafı olmayan kişilere rehberdeki fotoğrafları ekle.
+  const couldReadContacts = useRef(status.readContacts);
+  useEffect(() => {
+    const justGranted = status.readContacts && !couldReadContacts.current;
+    couldReadContacts.current = status.readContacts;
+    if (!justGranted) return;
+    void (async () => {
+      for (const { number } of profile.contacts.filter((c) => !c.photo)) {
+        const photo = await systemPhoto(number);
+        if (photo) {
+          updateProfile((x) => ({
+            ...x,
+            contacts: x.contacts.map((c) => (c.number === number && !c.photo ? { ...c, photo } : c)),
+          }));
+        }
+      }
+    })();
+  }, [status.readContacts, profile.contacts]);
+
+  const onActivate = async () => {
     const st = KolaySystem.getStatus();
     if (st.needsWriteSettings && !st.writeSettings) {
       showAlert(
@@ -89,6 +138,9 @@ export function SettingsScreen() {
         ],
       );
       return;
+    }
+    if (profile.simpleHomeOn && !st.callPhone && (profile.contacts.length > 0 || (profile.sosButtonOn && profile.emergencyContact))) {
+      await requestPermissions([CALL_PHONE]);
     }
     handle(activate(), 'Bazı ayarlar uygulanamadı');
   };
@@ -216,10 +268,6 @@ function ActivationCard(props: { active: boolean; onActivate: () => void; onDeac
 }
 
 function PermissionsSection({ status, simpleHomeOn }: { status: Status; simpleHomeOn: boolean }) {
-  const requestCall = async () => {
-    await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CALL_PHONE);
-    refresh();
-  };
   return (
     <Section title="İzinler">
       {status.needsWriteSettings ? (
@@ -237,7 +285,16 @@ function PermissionsSection({ status, simpleHomeOn }: { status: Status; simpleHo
           title="Doğrudan arama"
           subtitle="Ana ekrandaki kişilere tek dokunuşla arama için. Verilmezse numara tuşlanmış olarak açılır."
           granted={status.callPhone}
-          onGrant={requestCall}
+          onGrant={() => void grantPermission(CALL_PHONE)}
+        />
+      ) : null}
+      {simpleHomeOn ? (
+        <PermissionRow
+          icon="contacts"
+          title="Rehber fotoğrafları (isteğe bağlı)"
+          subtitle="Hızlı arama kişilerinin rehberde kayıtlı fotoğrafı kendiliğinden kullanılsın."
+          granted={status.readContacts}
+          onGrant={() => void grantPermission(READ_CONTACTS)}
         />
       ) : null}
       <PermissionRow
@@ -492,17 +549,29 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
   const [appPicker, setAppPicker] = useState(false);
   const [manual, setManual] = useState<ContactTarget | null>(null);
   const [pinDialog, setPinDialog] = useState(false);
+  const [sorting, setSorting] = useState(false);
   const [placeDialog, setPlaceDialog] = useState(false);
 
   const save = (target: ContactTarget, c: QuickContact) =>
     update((x) => (target === 'quick' ? { ...x, contacts: [...x.contacts, c] } : { ...x, emergencyContact: c }));
 
+  // Doğrudan arama ve (hızlı arama kişilerinde) rehber fotoğrafı için; verilmezse de kişi eklenir.
+  const askFor = (target: ContactTarget) => requestPermissions(target === 'quick' ? [CALL_PHONE, READ_CONTACTS] : [CALL_PHONE]);
+
+  const saveWithPhoto = async (target: ContactTarget, c: QuickContact) =>
+    save(target, target === 'quick' ? { ...c, photo: await systemPhoto(c.number) } : c);
+
   const pick = async (target: ContactTarget) => {
+    await askFor(target);
     try {
       const c = await KolaySystem.pickContact();
-      if (c) save(target, c);
-    } catch {
-      ToastAndroid.show('Rehber uygulaması bulunamadı, kişiyi elle ekleyin.', ToastAndroid.LONG);
+      if (c) await saveWithPhoto(target, c);
+    } catch (e) {
+      const noApp = (e as { code?: string } | null)?.code === 'NO_CONTACTS_APP';
+      ToastAndroid.show(
+        noApp ? 'Rehber uygulaması bulunamadı, kişiyi elle ekleyin.' : 'Kişi eklenemedi, tekrar deneyin.',
+        ToastAndroid.LONG,
+      );
     }
   };
 
@@ -613,6 +682,7 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
         <Wrap>
           <Button kind="outline" icon="contacts" title="Rehberden seç" onPress={() => pick('quick')} />
           <Button kind="outline" icon="add" title="Elle ekle" onPress={() => setManual('quick')} />
+          {p.contacts.length > 1 ? <Button kind="outline" icon="apps" title="Sırala" onPress={() => setSorting(true)} /> : null}
         </Wrap>
 
         <SubTitle>Kişilerin dizilişi</SubTitle>
@@ -692,13 +762,24 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
           onDismiss={() => setAppPicker(false)}
         />
       ) : null}
+      {sorting ? (
+        <ContactSorter
+          contacts={p.contacts}
+          columns={CONTACT_LAYOUTS.find((l) => l.value === p.contactLayout)?.columns ?? 1}
+          onDismiss={() => setSorting(false)}
+          onSave={(order) => {
+            setSorting(false);
+            update((x) => ({ ...x, contacts: order.map((i) => x.contacts[i]) }));
+          }}
+        />
+      ) : null}
       {manual ? (
         <ContactEntryDialog
           title={manual === 'quick' ? 'Kişi ekle' : 'Acil durum kişisi'}
           onDismiss={() => setManual(null)}
           onSave={(c) => {
-            save(manual, c);
             setManual(null);
+            void askFor(manual).then(() => saveWithPhoto(manual, c));
           }}
         />
       ) : null}
@@ -728,7 +809,8 @@ function HomeSection({ p, update, onPreview }: { p: Profile; update: Update; onP
 const countOverrides = (p: Profile) => p.contacts.filter((c) => c.display != null && c.display !== p.contactDisplay).length;
 
 /**
- * Hızlı arama kişisi: fotoğrafa (ya da fotoğraf düğmesine) dokununca galeriden fotoğraf seçilir;
+ * Hızlı arama kişisi: fotoğrafa (ya da fotoğraf düğmesine) dokununca rehberdeki fotoğraf ya da
+ * galeriden bir fotoğraf seçilir;
  * adına dokununca bu kişinin ana ekranda nasıl görüneceği seçilir.
  */
 function ContactRow(props: {
@@ -742,6 +824,14 @@ function ContactRow(props: {
   const [choosing, setChoosing] = useState(false);
   const own = c.display != null && props.defaultDisplay != null && c.display !== props.defaultDisplay ? c.display : null;
   const choosePhoto = async () => {
+    const fromContacts = await systemPhoto(c.number);
+    if (!fromContacts) return pickFromGallery();
+    showAlert(`${c.name} için fotoğraf`, 'Bu numaranın rehberde kayıtlı bir fotoğrafı var.', [
+      { text: 'Galeriden seç', onPress: () => void pickFromGallery() },
+      { text: 'Rehberdekini kullan', onPress: () => props.onChange({ ...c, photo: fromContacts }) },
+    ]);
+  };
+  const pickFromGallery = async () => {
     try {
       const photo = await KolaySystem.pickPhoto();
       if (photo) props.onChange({ ...c, photo });

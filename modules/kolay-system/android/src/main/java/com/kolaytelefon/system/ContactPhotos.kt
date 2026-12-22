@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.provider.ContactsContract.PhoneLookup
 import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
@@ -24,6 +25,8 @@ object ContactPhotos {
     private const val TAG = "KolayTelefon"
     private const val DIR = "contact-photos"
     private const val SIZE = 512
+    private const val PRUNE_GRACE_MS = 60_000L
+    private val TR_NUMBER = Regex("(?:\\+90|0090|90|0)?([2-5]\\d{9})")
 
     private fun dir(context: Context) = File(context.filesDir, DIR)
 
@@ -72,12 +75,39 @@ object ContactPhotos {
         Uri.fromFile(file).toString()
     }.onFailure { Log.w(TAG, "Fotoğraf içe alınamadı: $uri", it) }.getOrNull()
 
-    /** Profilde artık kullanılmayan fotoğraf dosyalarını siler. */
+    /**
+     * Numaranın rehberde kayıtlı fotoğrafını içe alır. Fotoğraf yoksa ya da READ_CONTACTS izni
+     * verilmediyse null döner. Ana iş parçacığında çağırmayın.
+     */
+    fun importFromContacts(context: Context, number: String): String? {
+        if (number.isBlank() || !Actions.hasContactsPermission(context)) return null
+        val photo = spellings(number).firstNotNullOfOrNull { findPhotoUri(context, it) } ?: return null
+        return import(context, Uri.parse(photo))
+    }
+
+    private fun findPhotoUri(context: Context, number: String): String? = runCatching {
+        val lookup = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+        context.contentResolver.query(lookup, arrayOf(PhoneLookup.PHOTO_URI), null, null, null)?.use { c ->
+            generateSequence { if (c.moveToNext()) c.getString(0).orEmpty() else null }.firstOrNull { it.isNotEmpty() }
+        }
+    }.onFailure { Log.w(TAG, "Rehber fotoğrafı aranamadı", it) }.getOrNull()
+
+    /**
+     * Numaranın olası yazımları. Android "0555…" ile "+90555…" numaralarını yalnızca telefonun
+     * ülkesi Türkiye ise eşleştirir; SIM'siz ya da yurt dışı ayarlı telefonda da bulunsun.
+     */
+    private fun spellings(number: String): List<String> {
+        val local = TR_NUMBER.matchEntire(number.filter { it.isDigit() || it == '+' })?.groupValues?.get(1)
+        return if (local == null) listOf(number) else listOf(number, "+90$local", "0$local", local)
+    }
+
+    /** Profilde artık kullanılmayan fotoğraf dosyalarını siler (yeni alınıp henüz kaydedilmemiş olanlara dokunmaz). */
     fun prune(context: Context, profile: Profile) {
         val keep = (profile.contacts.map { it.photo } + profile.emergencyContact?.photo)
             .mapNotNull { it?.let(Uri::parse)?.lastPathSegment }
             .toSet()
-        dir(context).listFiles()?.filter { it.name !in keep }?.forEach { it.delete() }
+        val before = System.currentTimeMillis() - PRUNE_GRACE_MS
+        dir(context).listFiles()?.filter { it.name !in keep && it.lastModified() < before }?.forEach { it.delete() }
     }
 
     /** EXIF yönünü (telefon yan tutularak çekilen fotoğraflar) düzeltir. */

@@ -78,6 +78,7 @@ Uygulamayı açın. En üstteki **İzinler** kutusunda her satırın yanında **
 |---|---|
 | **Sistem ayarlarını değiştirme** | Yazı boyutu, parlaklık, ekran süresi ve döndürme için. Açılan ekranda anahtarı açıp geri dönün. |
 | **Doğrudan arama** | Ana ekrandaki kişilere tek dokunuşla arama için. Verilmezse numara tuşlanmış olarak açılır, yeşil tuşa basmak gerekir. |
+| **Rehber fotoğrafları** (isteğe bağlı) | Hızlı arama kişilerinin rehberde kayıtlı fotoğrafını kendiliğinden kullanmak için. |
 | **Rahatsız Etmeyin erişimi** *(isteğe bağlı)* | Telefon sessizdeyken de zil sesini açabilmek ve sonra geri alabilmek için. |
 | **Bildirimler** *(hatırlatıcı kullanacaksanız)* | Hatırlatıcının sesli çalabilmesi için. İlk hatırlatıcıyı kaydedince telefon kendisi sorar; **İzin ver**'e dokunun. |
 
@@ -107,7 +108,9 @@ Her ayarın yanındaki anahtarla o ayarı açıp kapatabilirsiniz.
 - **Düğmeler:** Telefon, Mesajlar, Kamera, Fotoğraflar, Rehber.
 - **Uygulamalar:** WhatsApp, YouTube gibi sık kullanılanlar (**Uygulama ekle / çıkar**).
 - **Hızlı arama kişileri:** **Rehberden seç** ya da **Elle ekle**. Kişinin yuvarlak resmine ya da
-  yanındaki 📷 düğmesine dokunup galeriden **fotoğraf** ekleyebilirsiniz.
+  yanındaki 📷 düğmesine dokunup galeriden **fotoğraf** ekleyebilirsiniz. Rehber izni verildiyse
+  numaranın rehberde kayıtlı fotoğrafı kendiliğinden gelir. Yerlerini değiştirmek için **Sırala**'ya
+  dokunun; kişiyi basılı tutup istediğiniz yere sürükleyin.
 - **Kişilerin dizilişi:** **Liste** (geniş düğmeler) ya da **Izgara 2'li / 3'lü / 4'lü** (yan yana kareler).
 - **Kişi düğmesinde ne görünsün?** **İsim ve fotoğraf**, **Yalnızca isim** ya da **Yalnızca fotoğraf**
   (okuma güçlüğü çekenler için). Seçim tüm kişilere uygulanır; bir kişiyi ayrıca ayarlamak için
@@ -366,7 +369,8 @@ hava durumu kartı aynen kalır, zemin seçtiğiniz renk olur.
 <summary><b>"Doğrudan arama" iznini vermezsem ne olur?</b></summary>
 
 Kişiye dokunulduğunda arama hemen başlamaz; telefon uygulaması numara yazılmış olarak açılır.
-Aramak için yeşil tuşa bir kez daha basmak gerekir.
+Aramak için yeşil tuşa bir kez daha basmak gerekir. İzin verilmemişse kişiye dokunulduğunda yeniden
+sorulur. 112 gibi acil numaralarda Android, izin olsa da tuş takımını açar.
 </details>
 
 <details>

@@ -10,6 +10,9 @@
     <!-- Basit ana ekrandaki kişilere tek dokunuşla arama. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
 
+    <!-- İsteğe bağlı: hızlı arama kişilerinin rehberde kayıtlı fotoğrafını kullanabilmek. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
     <!-- İsteğe bağlı: telefon sessiz / Rahatsız Etmeyin modundayken zil sesini değiştirebilmek. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 

@@ -18,6 +18,8 @@ export type Status = {
   pendingRestore: string[];
   writeSettings: boolean;
   callPhone: boolean;
+  /** Rehber izni: kişilerin rehberdeki fotoğrafı okunabilir mi? */
+  readContacts: boolean;
   dndAccess: boolean;
   isDefaultHome: boolean;
   defaultHomePackage: string | null;
@@ -67,6 +69,8 @@ type KolaySystemModule = {
   pickContact(): Promise<PickedContact | null>;
   /** Galeriden fotoğraf seçtirir; uygulamaya kopyalanmış "file://" adresini döndürür. İptalde null. */
   pickPhoto(): Promise<string | null>;
+  /** Numaranın rehberdeki fotoğrafı ("file://" kopyası); yoksa ya da izin verilmediyse null. */
+  getContactPhoto(number: string): Promise<string | null>;
 };
 
 export default requireNativeModule<KolaySystemModule>('KolaySystem');

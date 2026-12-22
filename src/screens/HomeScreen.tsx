@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
-import { AppState, Image, Pressable, ScrollView, StyleSheet, ToastAndroid, View } from 'react-native';
+import { AppState, Image, PermissionsAndroid, Pressable, ScrollView, StyleSheet, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import KolaySystem, { type Battery } from '../../modules/kolay-system';
@@ -19,7 +19,7 @@ import {
   type QuickContact,
   type WeatherPlace,
 } from '../profile';
-import { useKolay } from '../store';
+import { refresh, useKolay } from '../store';
 import { home } from '../theme';
 import { degrees, describe, skyFor, useWeather, type Look, type Weather, type WeatherState } from '../weather';
 
@@ -38,6 +38,22 @@ type Tile = { key: string; label: string; onPress: () => void } & (
   | { kind: 'builtin'; icon: IconName; color: string }
   | { kind: 'app'; pkg: string }
 );
+
+/**
+ * Kişiyi arar. Doğrudan arama izni yoksa önce sorar: verilirse arama hemen başlar, verilmezse
+ * numara tuş takımında açılır.
+ */
+async function callContact(number: string) {
+  if (!KolaySystem.getStatus().callPhone) {
+    try {
+      await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.CALL_PHONE);
+      refresh();
+    } catch {
+      // İzin penceresi açılamadı: tuş takımıyla devam.
+    }
+  }
+  KolaySystem.call(number);
+}
 
 /** Diziyi n'li satırlara böler. */
 function chunk<T>(items: T[], n: number): T[][] {
@@ -157,7 +173,7 @@ export function HomeScreen({
                   key={`${c.number}-${i}`}
                   contact={c}
                   display={displayOf(c, profile)}
-                  onPress={() => KolaySystem.call(c.number)}
+                  onPress={() => void callContact(c.number)}
                 />
               ))
             : chunk(profile.contacts, columns).map((row, r) => (
@@ -168,7 +184,7 @@ export function HomeScreen({
                       contact={c}
                       display={displayOf(c, profile)}
                       columns={columns}
-                      onPress={() => KolaySystem.call(c.number)}
+                      onPress={() => void callContact(c.number)}
                     />
                   ))}
                   {Array.from({ length: columns - row.length }, (_, i) => (
